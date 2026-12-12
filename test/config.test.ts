@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { loadConfig } from '../src/config.js';
 
-test('設定がなければ自動検出し、指定されたパスの空白は保持する', async t => {
+test('設定がなければ自動検出し、指定されたパスの空白は保持する', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'sakura-config-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'config.json');
@@ -16,11 +16,17 @@ test('設定がなければ自動検出し、指定されたパスの空白は�
   assert.deepEqual(await loadConfig(file), { browserPath: '/opt/Google Chrome' });
 });
 
-test('不正なJSONや設定項目の誤記は設定先を添えて通知する', async t => {
+test('不正なJSONや設定項目の誤記は設定先を添えて通知する', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'sakura-config-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'config.json');
-  for (const content of ['{', 'null', '{"browserPat":"/bin/example"}', '{"browserPath":false}', '{"browserPath":""}']) {
+  for (const content of [
+    '{',
+    'null',
+    '{"browserPat":"/bin/example"}',
+    '{"browserPath":false}',
+    '{"browserPath":""}',
+  ]) {
     await writeFile(file, content);
     await assert.rejects(loadConfig(file), /config\.json: .*?(JSON|browserPath)/);
   }
