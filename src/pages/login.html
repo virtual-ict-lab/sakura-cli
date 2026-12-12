@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>sakura-cli | メールからログイン</title>
+  <style>
+    body { max-width:640px; margin:10vh auto; padding:24px; font:17px/1.8 sans-serif; color:#253047 }
+    input, button { font:inherit; padding:8px 12px; border:1px solid #8994a8; border-radius:6px }
+    input { width:100%; box-sizing:border-box }
+    button { background:#234e85; color:white; cursor:pointer }
+    #error { color:#a01830 }
+    aside { background:#f2f5fa; padding:16px; margin-top:30px }
+  </style>
+</head>
+<body>
+  <small>sakura-cli（非公式）</small>
+  <h1>メールからログイン</h1>
+  <p>① PCでさくら連絡網の通知メールを開きます。<br>
+  ② メール末尾のマイページへのリンクを右クリックし、<b>リンクのアドレスをコピー</b>します。</p>
+  <form>
+    <label>③ コピーしたリンクをここに貼り付けてください。
+      <input type="password" autocomplete="off" autofocus required placeholder="Ctrl + V">
+    </label>
+    <div id="error" role="alert"></div>
+    <p><button>公式サイトを開く</button></p>
+  </form>
+  マイページの連絡一覧が表示されると、自動で保存してウィンドウを閉じます。
+  <aside><b>パスコードを求められたら</b><br>
+  「マイページのご案内」のログイン用URLと同じメールにあるワンタイムパスコードを入力してください。学校の登録用認証コードとは別です。エラー通知はターミナルにも表示されます。</aside>
+  <aside><b>空メールの送信を求められたら</b><br>
+  通知を受け取っているアドレスから送信してください。届いた「マイページのご案内」のログイン用URLを、このウィンドウのアドレスバー（Ctrl + L）に貼り付けて開き、ワンタイムパスコードを入力します。</aside>
+  <script>
+    document.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const input = document.querySelector('input');
+      try {
+        const url = new URL(input.value.trim());
+        if (url.protocol === 'https:' && !url.username && !url.password &&
+            (url.hostname === '390390.jp' || url.hostname.endsWith('.390390.jp'))) {
+          input.value = '';
+          location.assign(url.href);
+          return;
+        }
+      } catch {}
+      document.querySelector('#error').textContent = '390390.jp の https リンクをコピーしてください。';
+    };
+  </script>
+</body>
+</html>
