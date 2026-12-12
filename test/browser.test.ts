@@ -4,7 +4,7 @@ import { findBrowser } from '../src/browser.js';
 
 test('明示した実行ファイルを優先し、指定が誤っていても別のブラウザを起動しない', () => {
   const env = { PATH: '/bin', SAKURA_CLI_BROWSER: '/custom/My Chrome' };
-  const canRun = file => ['/bin/chromium', '/custom/My Chrome'].includes(file);
+  const canRun = (file: string) => ['/bin/chromium', '/custom/My Chrome'].includes(file);
   assert.equal(findBrowser({platform:'linux', env, canRun}), '/custom/My Chrome');
   env.SAKURA_CLI_BROWSER = '/missing';
   assert.throws(() => findBrowser({platform:'linux', env, canRun}), /SAKURA_CLI_BROWSER/);
@@ -12,7 +12,7 @@ test('明示した実行ファイルを優先し、指定が誤っていても�
 
 test('LinuxではPATHの順序を守り、空の要素と相対パスを除く', () => {
   const env = { PATH: ':.:tools:/opt/bin:/usr/bin' };
-  const canRun = file => file.endsWith('chromium');
+  const canRun = (file: string) => file.endsWith('chromium');
   assert.equal(findBrowser({platform:'linux', env, canRun}), '/opt/bin/chromium');
 });
 

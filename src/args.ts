@@ -9,7 +9,14 @@ export const help = `sakura-cli — さくら連絡網（受信者用・非公�
   sakura-cli completion zsh   Zshの補完スクリプトを出力
 list / show は --json に対応。`;
 
-export function parseCommand(args) {
+export type BrowserCommand =
+  | { command: 'login' | 'open' }
+  | { command: 'list'; json?: boolean; unread?: boolean }
+  | { command: 'show'; id: string; json?: boolean };
+
+type Command = BrowserCommand | { command: 'help' } | { command: 'completion' } | { command: 'logout' };
+
+export function parseCommand(args: string[]): Command {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
