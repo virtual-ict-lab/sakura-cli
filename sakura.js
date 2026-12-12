@@ -13,6 +13,7 @@ const link = 'a.link[href*="/message/detail?key="]';
 const loginRequired = 'sakura login でログインしてください。';
 const help = `さくら連絡網（受信者用・非公式）
   sakura login            通知メールのリンクでログイン
+  sakura open             マイページをブラウザで開く
   sakura logout           このCLIの保存済みセッションを削除`;
 
 function clean(text) {
@@ -110,7 +111,7 @@ async function run() {
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
-  if (!['login','logout'].includes(cmd) ||
+  if (!['login','open','logout'].includes(cmd) ||
       args.length !== 1) {
     throw new Error(help);
   }
@@ -123,16 +124,25 @@ async function run() {
     try { storageState = JSON.parse(await readFile(state, 'utf8')); }
     catch { throw new Error(loginRequired); }
   }
-  const interactive = cmd === 'login';
+  const interactive = ['login', 'open'].includes(cmd);
   const browser = await chromium.launch({ executablePath:'/usr/bin/chromium', headless:!interactive });
   try {
     const context = await browser.newContext({ storageState, locale:'ja-JP', ...(interactive && {viewport:null}) });
     const page = await context.newPage();
     if (cmd === 'login') return await login(context, page);
+    if (cmd === 'open') {
+      await page.goto(`${site}/home/`);
+      const rl = createInterface({input:process.stdin, output:process.stderr});
+      try {
+        await rl.question('操作が終わったらここで Enter: ');
+      } finally { rl.close(); }
+      await save(context);
+      return console.log('セッションを保存しました。');
+    }
   } finally { await browser.close(); }
 }
 
 run().catch(error => {
-  console.error(error.name === 'TimeoutError' ? '表示がタイムアウトしました。' : error.message);
+  console.error(error.name === 'TimeoutError' ? '表示がタイムアウトしました。sakura open で画面を確認してください。' : error.message);
   process.exitCode = 1;
 });
