@@ -17,7 +17,8 @@ const help = `さくら連絡網（受信者用・非公式）
   sakura list [--unread]  最新の連絡を一覧表示（初期表示分）
   sakura show ID          本文を表示（開封扱いになる場合があります）
   sakura open             マイページをブラウザで開く
-  sakura logout           このCLIの保存済みセッションを削除`;
+  sakura logout           このCLIの保存済みセッションを削除
+list / show は --json に対応。`;
 
 function clean(text) {
   return text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').trim();
@@ -138,13 +139,13 @@ async function login(context, page) {
 async function run() {
   const { values, positionals: args } = parseArgs({
     allowPositionals: true,
-    options: { unread: {type:'boolean'}, help: {type:'boolean', short:'h'} },
+    options: { json: {type:'boolean'}, unread: {type:'boolean'}, help: {type:'boolean', short:'h'} },
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
   if (!['login','list','show','open','logout'].includes(cmd) ||
       (cmd === 'show' ? args.length !== 2 || !/^[a-f0-9]{10}$/.test(id) : args.length !== 1) ||
-      (values.unread && cmd !== 'list')) {
+      (values.unread && cmd !== 'list') || (values.json && !['list','show'].includes(cmd))) {
     throw new Error(help);
   }
   if (cmd === 'logout') {
@@ -174,7 +175,8 @@ async function run() {
     const rows = await inbox(page);
     if (cmd === 'list') {
       const items = rows.filter(r => !values.unread || r.unread).map(({index, key, ...item}) => item);
-      if (!items.length) console.log('該当する連絡はありません。');
+      if (values.json) console.log(JSON.stringify(items));
+      else if (!items.length) console.log('該当する連絡はありません。');
       else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);
     } else {
       const matches = rows.filter(r => r.id === id);
@@ -187,7 +189,7 @@ async function run() {
       }, key);
       if (!opened) throw new Error('一覧が更新されました。もう一度実行してください。');
       item.body = clean(await page.locator('.message-detail__text').innerText({timeout:15000}));
-      console.log(`${item.title}\n${item.from}  ${item.date}\n\n${item.body}`);
+      console.log(values.json ? JSON.stringify(item) : `${item.title}\n${item.from}  ${item.date}\n\n${item.body}`);
     }
     await save(context);
   } finally { await browser.close(); }
