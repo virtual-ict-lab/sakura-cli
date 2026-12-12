@@ -7,19 +7,19 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
-const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'sakura-renraku');
+const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'sakura-cli');
 const state = join(dir, 'session.json');
-const ids = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'sakura-renraku', 'ids');
+const ids = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'sakura-cli', 'ids');
 const site = 'https://www.390390.jp';
 const link = 'a.link[href*="/message/detail?key="]';
-const loginRequired = 'sakura login でログインしてください。';
-const help = `さくら連絡網（受信者用・非公式）
-  sakura login            通知メールのリンクでログイン
-  sakura list [--unread]  最新の連絡を一覧表示（初期表示分）
-  sakura show ID          本文を表示（開封扱いになる場合があります）
-  sakura open             マイページをブラウザで開く
-  sakura logout           このCLIの保存済みセッションを削除
-  sakura completion zsh   Zshの補完スクリプトを出力
+const loginRequired = 'sakura-cli login でログインしてください。';
+const help = `sakura-cli — さくら連絡網（受信者用・非公式）
+  sakura-cli login            通知メールのリンクでログイン
+  sakura-cli list [--unread]  最新の連絡を一覧表示（初期表示分）
+  sakura-cli show ID          本文を表示（開封扱いになる場合があります）
+  sakura-cli open             マイページをブラウザで開く
+  sakura-cli logout           このCLIの保存済みセッションを削除
+  sakura-cli completion zsh   Zshの補完スクリプトを出力
 list / show は --json に対応。`;
 
 function clean(text) {
@@ -83,14 +83,14 @@ async function login(context, page) {
   });
   console.error('PCで受け取った通知メールの末尾にあるマイページのリンクをコピーし、開いたウィンドウに貼り付けてください。');
   await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8">
-    <title>sakura CLI | メールからログイン</title>
+    <title>sakura-cli | メールからログイン</title>
     <style>
       body{max-width:640px;margin:10vh auto;padding:24px;font:17px/1.8 sans-serif;color:#253047}
       input,button{font:inherit;padding:8px 12px;border:1px solid #8994a8;border-radius:6px}
       input{width:100%;box-sizing:border-box}button{background:#234e85;color:white;cursor:pointer}
       #error{color:#a01830}aside{background:#f2f5fa;padding:16px;margin-top:30px}
     </style>
-    <small>sakura CLI（非公式）</small>
+    <small>sakura-cli（非公式）</small>
     <h1>メールからログイン</h1>
     <p>① PCでさくら連絡網の通知メールを開きます。<br>
     ② メール末尾のマイページへのリンクを右クリックし、<b>リンクのアドレスをコピー</b>します。</p>
@@ -135,7 +135,7 @@ async function login(context, page) {
     watch(page);
   });
   await save(context);
-  console.log('ログインしました。sakura list で連絡を確認できます。');
+  console.log('ログインしました。sakura-cli list で連絡を確認できます。');
 }
 
 async function cacheIds(items) {
@@ -155,7 +155,7 @@ async function run() {
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
   if (cmd === 'completion' && args.length === 2 && id === 'zsh' && !values.json && !values.unread) {
-    return process.stdout.write(await readFile(new URL('./completions/_sakura', import.meta.url)));
+    return process.stdout.write(await readFile(new URL('./completions/_sakura-cli', import.meta.url)));
   }
   if (!['login','list','show','open','logout'].includes(cmd) ||
       (cmd === 'show' ? args.length !== 2 || !/^[a-f0-9]{10}$/.test(id) : args.length !== 1) ||
@@ -199,7 +199,7 @@ async function run() {
       else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);
     } else {
       const matches = rows.filter(r => r.id === id);
-      if (matches.length !== 1) throw new Error('該当する連絡を特定できません。sakura list で確認してください。');
+      if (matches.length !== 1) throw new Error('該当する連絡を特定できません。sakura-cli list で確認してください。');
       const {index, key, unread, ...item} = matches[0];
       const opened = await page.locator(link).nth(index).evaluate((a, expected) => {
         if (new URL(a.href).searchParams.get('key') !== expected) return false;
@@ -215,6 +215,6 @@ async function run() {
 }
 
 run().catch(error => {
-  console.error(error.name === 'TimeoutError' ? '表示がタイムアウトしました。sakura open で画面を確認してください。' : error.message);
+  console.error(error.name === 'TimeoutError' ? '表示がタイムアウトしました。sakura-cli open で画面を確認してください。' : error.message);
   process.exitCode = 1;
 });

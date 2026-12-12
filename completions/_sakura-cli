@@ -1,8 +1,8 @@
-#compdef sakura
+#compdef sakura-cli
 
-_sakura() {
+_sakura-cli() {
   local -a commands_list ids
-  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/sakura-renraku/ids
+  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/sakura-cli/ids
   local state
   commands_list=(
     'login:メールでログイン'
@@ -30,7 +30,7 @@ _sakura() {
         if (( $#ids )); then
           compadd -a ids
         else
-          _message 'sakura list で連絡IDを取得してください'
+          _message 'sakura-cli list で連絡IDを取得してください'
         fi
       fi ;;
     completion)
@@ -41,7 +41,7 @@ _sakura() {
 }
 
 if [[ ${zsh_eval_context[-1]} == file ]]; then
-  compdef _sakura sakura
+  compdef _sakura-cli sakura-cli
 else
-  _sakura "$@"
+  _sakura-cli "$@"
 fi
