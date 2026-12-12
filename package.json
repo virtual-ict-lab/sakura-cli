@@ -17,9 +17,11 @@
   },
   "files": [
     "sakura-cli.js",
+    "browser.js",
     "completions/_sakura-cli"
   ],
   "type": "module",
+  "scripts": { "test": "node --test" },
   "bin": {"sakura-cli": "./sakura-cli.js"},
   "dependencies": {"playwright-core": "1.66.0"}
 }

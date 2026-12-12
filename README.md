@@ -10,7 +10,7 @@
 
 ## インストール
 
-Linuxで、Git、Node.js 20以上、npm、Chromiumが必要です。CLIは `/usr/bin/chromium` を起動します。`login` と `open` はブラウザのウィンドウを表示できる環境で実行してください。
+Git、Node.js 20以上、npm、ChromiumまたはGoogle Chromeが必要です。`login` と `open` はブラウザのウィンドウを表示できる環境で実行してください。
 
 ```sh
 git clone https://github.com/virtual-ict-lab/sakura-cli.git
@@ -23,6 +23,25 @@ sakura-cli --help
 `npm link` で `sakura-cli` コマンドを登録します。登録せずに試す場合は、リポジトリ内で `sakura-cli` の代わりに `node sakura-cli.js` を使えます。
 
 npmのパッケージ名は `@virtual-ict-lab/sakura-cli` です。スコープのない `sakura-cli` は別のプロジェクトです。
+
+### ブラウザを指定する
+
+`sakura-cli` は、まず `PATH` にある Chromium または Google Chrome を探します。見つからなければ、Linuxでは `/usr/bin` など、macOSでは `Applications`、Windowsでは `Program Files` や `LOCALAPPDATA` の下を探します。
+
+自動検出できない場合や使うブラウザを選びたい場合は、環境変数 `SAKURA_CLI_BROWSER` に実行ファイルの絶対パスを指定してください。指定したファイルが見つからない場合は、自動検出に切り替えずに終了します。
+
+```sh
+# Linux
+export SAKURA_CLI_BROWSER=/usr/bin/chromium
+
+# macOS
+export SAKURA_CLI_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+```
+
+```powershell
+# Windows（PowerShell）
+$env:SAKURA_CLI_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+```
 
 ### ZshでTab補完を使う
 
