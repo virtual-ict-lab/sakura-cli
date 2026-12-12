@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import type { Message, MessageSummary } from './pages/messages.js';
 
 export function clean(text: string) {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: 改行以外の制御文字を端末に出力しないために検出する。
   return text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').trim();
 }
 

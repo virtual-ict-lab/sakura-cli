@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../src/sakura-cli.js', import.meta.url));
 const home = mkdtempSync(join(tmpdir(), 'sakura-cli-'));
@@ -13,7 +13,14 @@ after(() => rmSync(home, { recursive: true, force: true }));
 function run(...args: string[]) {
   return spawnSync(process.execPath, [cli, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, HOME: home, APPDATA: home, XDG_CONFIG_HOME: home, XDG_STATE_HOME: home, XDG_CACHE_HOME: home },
+    env: {
+      ...process.env,
+      HOME: home,
+      APPDATA: home,
+      XDG_CONFIG_HOME: home,
+      XDG_STATE_HOME: home,
+      XDG_CACHE_HOME: home,
+    },
   });
 }
 
@@ -31,8 +38,14 @@ test('ログイン前でも引数なしでヘルプを表示し、コマンド�
 });
 
 test('誤った引数はセッションの読み込みやブラウザ起動より先に拒否する', () => {
-  for (const args of [['show'], ['show', 'invalid'], ['show', '0123456789', '--unread'],
-    ['login', '--json'], ['list', 'extra'], ['completion', 'bash']]) {
+  for (const args of [
+    ['show'],
+    ['show', 'invalid'],
+    ['show', '0123456789', '--unread'],
+    ['login', '--json'],
+    ['list', 'extra'],
+    ['completion', 'bash'],
+  ]) {
     const result = run(...args);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
@@ -42,10 +55,15 @@ test('誤った引数はセッションの読み込みやブラウザ起動よ�
 });
 
 test('設定に誤りがあっても設定先を確認でき、ログイン時は誤った設定を無視しない', () => {
-  const file = join(home, ...(
-    process.platform === 'darwin' ? ['Library', 'Preferences', 'sakura-cli'] :
-    process.platform === 'win32' ? ['sakura-cli', 'Config'] : ['sakura-cli']
-  ), 'config.json');
+  const file = join(
+    home,
+    ...(process.platform === 'darwin'
+      ? ['Library', 'Preferences', 'sakura-cli']
+      : process.platform === 'win32'
+        ? ['sakura-cli', 'Config']
+        : ['sakura-cli']),
+    'config.json',
+  );
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, '{"browserPath":"relative"}');
   assert.equal(run('config', 'path').stdout.trim(), file);

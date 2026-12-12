@@ -1,6 +1,6 @@
-import { sync as isExecutable } from 'isexe';
 import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
+import { sync as isExecutable } from 'isexe';
 
 function executable(file: string) {
   return isExecutable(file, { ignoreErrors: true });
@@ -42,15 +42,23 @@ interface BrowserOptions {
 }
 
 export function findBrowser({
-  browserPath, platform = process.platform, env = process.env, home = homedir(), canRun = executable,
+  browserPath,
+  platform = process.platform,
+  env = process.env,
+  home = homedir(),
+  canRun = executable,
 }: BrowserOptions = {}) {
   if (browserPath !== undefined) {
     const path = platform === 'win32' ? win32 : posix;
     if (path.isAbsolute(browserPath) && canRun(browserPath)) return browserPath;
-    throw new Error('config.json の browserPath にブラウザの実行ファイルの絶対パスを指定してください。');
+    throw new Error(
+      'config.json の browserPath にブラウザの実行ファイルの絶対パスを指定してください。',
+    );
   }
   for (const file of candidates(platform, env, home)) {
     if (canRun(file)) return file;
   }
-  throw new Error('Chromium または Google Chrome が見つかりません。sakura-cli config path で設定先を確認し、browserPath を指定してください。');
+  throw new Error(
+    'Chromium または Google Chrome が見つかりません。sakura-cli config path で設定先を確認し、browserPath を指定してください。',
+  );
 }
