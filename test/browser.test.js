@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findBrowser } from '../browser.js';
+import { findBrowser } from '../src/browser.js';
 
 test('明示した実行ファイルを優先し、指定が誤っていても別のブラウザを起動しない', () => {
   const env = { PATH: '/bin', SAKURA_CLI_BROWSER: '/custom/My Chrome' };

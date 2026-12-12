@@ -156,7 +156,7 @@ async function run() {
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
   if (cmd === 'completion' && args.length === 2 && id === 'zsh' && !values.json && !values.unread) {
-    return process.stdout.write(await readFile(new URL('./completions/_sakura-cli', import.meta.url)));
+    return process.stdout.write(await readFile(new URL('../completions/_sakura-cli', import.meta.url)));
   }
   if (!['login','list','show','open','logout'].includes(cmd) ||
       (cmd === 'show' ? args.length !== 2 || !/^[a-f0-9]{10}$/.test(id) : args.length !== 1) ||

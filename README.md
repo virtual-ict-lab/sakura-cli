@@ -20,7 +20,7 @@ npm link
 sakura-cli --help
 ```
 
-`npm link` で `sakura-cli` コマンドを登録します。登録せずに試す場合は、リポジトリ内で `sakura-cli` の代わりに `node sakura-cli.js` を使えます。
+`npm link` で `sakura-cli` コマンドを登録します。登録せずに試す場合は、リポジトリ内で `sakura-cli` の代わりに `node src/sakura-cli.js` を使えます。
 
 npmのパッケージ名は `@virtual-ict-lab/sakura-cli` です。スコープのない `sakura-cli` は別のプロジェクトです。
 
