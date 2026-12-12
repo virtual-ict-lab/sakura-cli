@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { chromium } from 'playwright-core';
+import { createHash } from 'node:crypto';
 import { mkdir, rename, rm, writeFile, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -13,11 +14,40 @@ const link = 'a.link[href*="/message/detail?key="]';
 const loginRequired = 'sakura login でログインしてください。';
 const help = `さくら連絡網（受信者用・非公式）
   sakura login            通知メールのリンクでログイン
+  sakura list  最新の連絡を一覧表示（初期表示分）
   sakura open             マイページをブラウザで開く
   sakura logout           このCLIの保存済みセッションを削除`;
 
 function clean(text) {
   return text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').trim();
+}
+
+async function inbox(page) {
+  await page.goto(`${site}/home/message`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(selector =>
+    /\/home\/(sign\/out|err\/signin)/.test(location.pathname) ||
+    document.querySelector(selector) ||
+    document.querySelector('.empty__description, .init-error')?.innerText.trim(),
+  link, { timeout: 20000 });
+  if (new URL(page.url()).pathname !== '/home/message' && page.url() !== `${site}/home/`) {
+    throw new Error(loginRequired);
+  }
+  if (await page.locator('.init-error').count()) throw new Error('一覧を取得できませんでした。');
+  const rows = await page.locator(link).evaluateAll(links => links.map(a => {
+    const card = a.parentElement;
+    const text = selector => card.querySelector(selector)?.innerText || '';
+    return {
+      key: new URL(a.href).searchParams.get('key'),
+      date: text('.newsDate-label'),
+      from: text('.news__from'),
+      title: text('.news__title'),
+      unread: !card.querySelector('.news__title--checked'),
+    };
+  }));
+  return rows.map(({key, date, from, title, unread}, index) => ({
+    index, key, id: createHash('sha256').update(key).digest('hex').slice(0, 10),
+    date: clean(date), from: clean(from), title: clean(title), unread,
+  }));
 }
 
 async function save(context) {
@@ -101,7 +131,7 @@ async function login(context, page) {
     watch(page);
   });
   await save(context);
-  console.log('ログインしました。');
+  console.log('ログインしました。sakura list で連絡を確認できます。');
 }
 
 async function run() {
@@ -111,7 +141,7 @@ async function run() {
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
-  if (!['login','open','logout'].includes(cmd) ||
+  if (!['login','list','open','logout'].includes(cmd) ||
       args.length !== 1) {
     throw new Error(help);
   }
@@ -139,6 +169,13 @@ async function run() {
       await save(context);
       return console.log('セッションを保存しました。');
     }
+    const rows = await inbox(page);
+    if (cmd === 'list') {
+      const items = rows.map(({index, key, ...item}) => item);
+      if (!items.length) console.log('該当する連絡はありません。');
+      else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);
+    }
+    await save(context);
   } finally { await browser.close(); }
 }
 
