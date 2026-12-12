@@ -1,5 +1,5 @@
 {
-  "name": "@virtual-ict-lab/sakura-cli",
+  "name": "@vict-lab/sakura-cli",
   "publishConfig": {
     "access": "public"
   },

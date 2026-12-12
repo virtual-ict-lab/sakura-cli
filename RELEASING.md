@@ -1,6 +1,6 @@
 # npmへのリリース手順
 
-`@virtual-ict-lab/sakura-cli` の初回公開は、npmで `@virtual-ict-lab` に公開権限を持つメンテナーが手元で行います。2回目以降は、GitHubにバージョンタグをプッシュすると [GitHub Actions](https://github.com/virtual-ict-lab/sakura-cli/actions/workflows/publish.yml) が公開します。
+`@vict-lab/sakura-cli` の初回公開は、npmで `@vict-lab` に公開権限を持つメンテナーが手元で行います。2回目以降は、GitHubにバージョンタグをプッシュすると [GitHub Actions](https://github.com/virtual-ict-lab/sakura-cli/actions/workflows/publish.yml) が公開します。
 
 ## 初回のみ：0.1.0 を手元から公開する
 
@@ -16,11 +16,11 @@
    npm publish --dry-run --access public --ignore-scripts
    ```
 
-4. 表示が `@virtual-ict-lab/sakura-cli@0.1.0` で、配布内容に問題がなければ公開します。
+4. 表示が `@vict-lab/sakura-cli@0.1.0` で、配布内容に問題がなければ公開します。
 
    ```sh
    npm publish --access public --ignore-scripts
-   npm view @virtual-ict-lab/sakura-cli@0.1.0 version
+   npm view @vict-lab/sakura-cli@0.1.0 version
    ```
 
 手動で公開した `v0.1.0` タグをプッシュすると、同じバージョンの公開を再度試みます。タグによる公開は次のバージョンから始めてください。
@@ -57,6 +57,6 @@ GitHub Actionsは実行時に短時間だけ有効な認証情報を取得しま
    git push origin v0.1.1
    ```
 
-4. GitHub Actionsで `publish` の成功を確認し、`npm view @virtual-ict-lab/sakura-cli@0.1.1 version` で公開結果を確認します。
+4. GitHub Actionsで `publish` の成功を確認し、`npm view @vict-lab/sakura-cli@0.1.1 version` で公開結果を確認します。
 
 ワークフローは `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれる場合だけ公開します。PRではテストと配布物の動作確認だけを実行します。
