@@ -25,15 +25,6 @@ sakura-cli --help
 
 ### 開発用コマンド
 
-Lintと整形に使うBiomeは、[mise](https://mise.jdx.dev/) で管理しています。初回はリポジトリのルートで `mise.toml` の内容を確認し、次のコマンドを実行してください。
-
-```sh
-mise trust mise.toml
-mise install biome
-```
-
-CLIの実行やビルド、テストにはmiseは不要です。
-
 | コマンド | 内容 |
 | --- | --- |
 | `npm run check` | BiomeでLint、書式、インポートの並び順を検査する |

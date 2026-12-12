@@ -23,8 +23,8 @@
   ],
   "type": "module",
   "scripts": {
-    "check": "mise exec -- biome check --error-on-warnings",
-    "fix": "mise exec -- biome check --write",
+    "check": "biome check --error-on-warnings",
+    "fix": "biome check --write",
     "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit",
@@ -44,6 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "^20.19.43",
     "typescript": "^7.0.2"
   }
