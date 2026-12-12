@@ -19,17 +19,25 @@ async function handleDialog(dialog: Dialog) {
 export async function login(page: Page) {
   const context = page.context();
   context.on('dialog', handleDialog);
-  console.error('PCで受け取った通知メールの末尾にあるマイページのリンクをコピーし、開いたウィンドウに貼り付けてください。');
+  console.error(
+    'PCで受け取った通知メールの末尾にあるマイページのリンクをコピーし、開いたウィンドウに貼り付けてください。',
+  );
   await page.setContent(await readFile(new URL('./login.html', import.meta.url), 'utf8'));
   await new Promise<void>((resolve, reject) => {
     const watch = (tab: Page) => {
-      tab.waitForFunction(selector =>
-        ['https://www.390390.jp', 'https://390390.jp'].includes(location.origin) &&
-        ['/home/', '/home/message'].includes(location.pathname) &&
-        !!document.querySelector(selector),
-      `${messageLink}, .empty__description`, { timeout: 0, polling: 500 }).then(() => resolve()).catch(() => {
-        if (!context.pages().length) reject(new Error('ログインを中止しました。'));
-      });
+      tab
+        .waitForFunction(
+          (selector) =>
+            ['https://www.390390.jp', 'https://390390.jp'].includes(location.origin) &&
+            ['/home/', '/home/message'].includes(location.pathname) &&
+            !!document.querySelector(selector),
+          `${messageLink}, .empty__description`,
+          { timeout: 0, polling: 500 },
+        )
+        .then(() => resolve())
+        .catch(() => {
+          if (!context.pages().length) reject(new Error('ログインを中止しました。'));
+        });
     };
     context.on('page', watch);
     watch(page);

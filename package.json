@@ -23,6 +23,8 @@
   ],
   "type": "module",
   "scripts": {
+    "check": "biome check --error-on-warnings",
+    "fix": "biome check --write",
     "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit",
@@ -36,10 +38,13 @@
     "@commander-js/extra-typings": "^14.0.0",
     "atomically": "^2.1.1",
     "commander": "^14.0.3",
+    "env-paths": "^4.0.0",
     "isexe": "^3.1.5",
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "^20.19.43",
     "typescript": "^7.0.2"
   }

@@ -18,49 +18,65 @@ export type Message = Omit<MessageSummary, 'unread'> & { body: string };
 
 async function inbox(page: Page) {
   await page.goto(`${site}/home/message`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(selector =>
-    /\/home\/(sign\/out|err\/signin)/.test(location.pathname) ||
-    document.querySelector(selector) ||
-    document.querySelector<HTMLElement>('.empty__description, .init-error')?.innerText.trim(),
-  messageLink, { timeout: 20000 });
+  await page.waitForFunction(
+    (selector) =>
+      /\/home\/(sign\/out|err\/signin)/.test(location.pathname) ||
+      document.querySelector(selector) ||
+      // biome-ignore lint/performance/useDomNodeTextContent: 画面に表示された空一覧やエラーの文言を待つ。
+      document.querySelector<HTMLElement>('.empty__description, .init-error')?.innerText.trim(),
+    messageLink,
+    { timeout: 20000 },
+  );
   if (new URL(page.url()).pathname !== '/home/message' && page.url() !== `${site}/home/`) {
     throw new Error(loginRequired);
   }
   if (await page.locator('.init-error').count()) throw new Error('一覧を取得できませんでした。');
-  const rows = await page.locator(messageLink).evaluateAll((links: HTMLAnchorElement[]) => links.map(a => {
-    const card = a.parentElement;
-    const key = new URL(a.href).searchParams.get('key');
-    if (!card || !key) throw new Error('連絡の表示形式を確認できませんでした。');
-    const text = (selector: string) => card.querySelector<HTMLElement>(selector)?.innerText || '';
-    return {
-      key,
-      date: text('.newsDate-label'),
-      from: text('.news__from'),
-      title: text('.news__title'),
-      unread: !card.querySelector('.news__title--checked'),
-    };
-  }));
+  const rows = await page.locator(messageLink).evaluateAll((links: HTMLAnchorElement[]) =>
+    links.map((a) => {
+      const card = a.parentElement;
+      const key = new URL(a.href).searchParams.get('key');
+      if (!card || !key) throw new Error('連絡の表示形式を確認できませんでした。');
+      // biome-ignore lint/performance/useDomNodeTextContent: 非表示の子要素を除き、画面上の表記を取得する。
+      const text = (selector: string) => card.querySelector<HTMLElement>(selector)?.innerText || '';
+      return {
+        key,
+        date: text('.newsDate-label'),
+        from: text('.news__from'),
+        title: text('.news__title'),
+        unread: !card.querySelector('.news__title--checked'),
+      };
+    }),
+  );
   return rows.map(({ key, date, from, title, unread }, index) => ({
-    index, key, id: createHash('sha256').update(key).digest('hex').slice(0, 10),
-    date: clean(date), from: clean(from), title: clean(title), unread,
+    index,
+    key,
+    id: createHash('sha256').update(key).digest('hex').slice(0, 10),
+    date: clean(date),
+    from: clean(from),
+    title: clean(title),
+    unread,
   }));
 }
 
 export async function listMessages(page: Page, unreadOnly = false): Promise<MessageSummary[]> {
   const rows = await inbox(page);
-  return rows.filter(row => !unreadOnly || row.unread).map(({ index, key, ...item }) => item);
+  return rows.filter((row) => !unreadOnly || row.unread).map(({ index, key, ...item }) => item);
 }
 
 export async function readMessage(page: Page, id: string): Promise<Message> {
   const rows = await inbox(page);
-  const matches = rows.filter(row => row.id === id);
-  if (matches.length !== 1) throw new Error('該当する連絡を特定できません。sakura-cli list で確認してください。');
+  const matches = rows.filter((row) => row.id === id);
+  if (matches.length !== 1)
+    throw new Error('該当する連絡を特定できません。sakura-cli list で確認してください。');
   const { index, key, unread, ...item } = matches[0];
-  const opened = await page.locator(messageLink).nth(index).evaluate((a: HTMLAnchorElement, expected) => {
-    if (new URL(a.href).searchParams.get('key') !== expected) return false;
-    a.click();
-    return true;
-  }, key);
+  const opened = await page
+    .locator(messageLink)
+    .nth(index)
+    .evaluate((a: HTMLAnchorElement, expected) => {
+      if (new URL(a.href).searchParams.get('key') !== expected) return false;
+      a.click();
+      return true;
+    }, key);
   if (!opened) throw new Error('一覧が更新されました。もう一度実行してください。');
   const body = clean(await page.locator('.message-detail__text').innerText({ timeout: 15000 }));
   return { ...item, body };

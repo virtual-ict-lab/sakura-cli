@@ -10,6 +10,7 @@ _sakura-cli() {
     'show:本文を表示'
     'open:マイページを開く'
     'logout:セッションを削除'
+    'config:設定ファイルの場所を確認'
     'completion:補完スクリプトを出力'
   )
   if (( CURRENT == 2 )); then
@@ -33,6 +34,8 @@ _sakura-cli() {
           _message 'sakura-cli list で連絡IDを取得してください'
         fi
       fi ;;
+    config)
+      _arguments '1:サブコマンド:(path)' '--help[使い方を表示]' ;;
     completion)
       _arguments '1:シェル:(zsh)' '--help[使い方を表示]' ;;
     login|open|logout)

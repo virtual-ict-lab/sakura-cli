@@ -1,6 +1,6 @@
-import { sync as isExecutable } from 'isexe';
 import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
+import { sync as isExecutable } from 'isexe';
 
 function executable(file: string) {
   return isExecutable(file, { ignoreErrors: true });
@@ -33,17 +33,32 @@ function* candidates(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: st
   }
 }
 
+interface BrowserOptions {
+  browserPath?: string;
+  platform?: NodeJS.Platform;
+  env?: NodeJS.ProcessEnv;
+  home?: string;
+  canRun?: typeof executable;
+}
+
 export function findBrowser({
-  platform = process.platform, env = process.env, home = homedir(), canRun = executable,
-} = {}) {
-  const override = env.SAKURA_CLI_BROWSER;
-  if (override) {
+  browserPath,
+  platform = process.platform,
+  env = process.env,
+  home = homedir(),
+  canRun = executable,
+}: BrowserOptions = {}) {
+  if (browserPath !== undefined) {
     const path = platform === 'win32' ? win32 : posix;
-    if (path.isAbsolute(override) && canRun(override)) return override;
-    throw new Error('SAKURA_CLI_BROWSER にブラウザの実行ファイルの絶対パスを指定してください。');
+    if (path.isAbsolute(browserPath) && canRun(browserPath)) return browserPath;
+    throw new Error(
+      'config.json の browserPath にブラウザの実行ファイルの絶対パスを指定してください。',
+    );
   }
   for (const file of candidates(platform, env, home)) {
     if (canRun(file)) return file;
   }
-  throw new Error('Chromium または Google Chrome が見つかりません。SAKURA_CLI_BROWSER に実行ファイルの絶対パスを指定してください。');
+  throw new Error(
+    'Chromium または Google Chrome が見つかりません。sakura-cli config path で設定先を確認し、browserPath を指定してください。',
+  );
 }
