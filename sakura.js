@@ -14,7 +14,7 @@ const link = 'a.link[href*="/message/detail?key="]';
 const loginRequired = 'sakura login でログインしてください。';
 const help = `さくら連絡網（受信者用・非公式）
   sakura login            通知メールのリンクでログイン
-  sakura list  最新の連絡を一覧表示（初期表示分）
+  sakura list [--unread]  最新の連絡を一覧表示（初期表示分）
   sakura open             マイページをブラウザで開く
   sakura logout           このCLIの保存済みセッションを削除`;
 
@@ -137,12 +137,13 @@ async function login(context, page) {
 async function run() {
   const { values, positionals: args } = parseArgs({
     allowPositionals: true,
-    options: { help: {type:'boolean', short:'h'} },
+    options: { unread: {type:'boolean'}, help: {type:'boolean', short:'h'} },
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
   if (!['login','list','open','logout'].includes(cmd) ||
-      args.length !== 1) {
+      args.length !== 1 ||
+      (values.unread && cmd !== 'list')) {
     throw new Error(help);
   }
   if (cmd === 'logout') {
@@ -171,7 +172,7 @@ async function run() {
     }
     const rows = await inbox(page);
     if (cmd === 'list') {
-      const items = rows.map(({index, key, ...item}) => item);
+      const items = rows.filter(r => !values.unread || r.unread).map(({index, key, ...item}) => item);
       if (!items.length) console.log('該当する連絡はありません。');
       else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);
     }
