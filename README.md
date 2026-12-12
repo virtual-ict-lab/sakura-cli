@@ -16,11 +16,22 @@ Git、Node.js 20以上、npm、ChromiumまたはGoogle Chromeが必要です。`
 git clone https://github.com/virtual-ict-lab/sakura-cli.git
 cd sakura-cli
 npm ci
+npm run build
 npm link
 sakura-cli --help
 ```
 
-`npm link` で `sakura-cli` コマンドを登録します。登録せずに試す場合は、リポジトリ内で `sakura-cli` の代わりに `node sakura-cli.js` を使えます。
+`npm link` で `sakura-cli` コマンドを登録します。登録せずに試す場合は、ビルド後に `node dist/src/sakura-cli.js --help` を実行してください。
+
+### 開発用コマンド
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run typecheck` | `src/` と `test/` の型をチェックする |
+| `npm run build` | TypeScriptをJavaScriptに変換し、ログイン画面のHTMLとともに `dist/` に出力する |
+| `npm test` | ビルドしてテストを実行する |
+
+`npm link` で登録したコマンドは `dist/` のファイルを使います。ソースを変更したら、もう一度 `npm run build` を実行してください。
 
 npmのパッケージ名は `@vict-lab/sakura-cli` です。スコープのない `sakura-cli` は別のプロジェクトです。
 
@@ -99,6 +110,8 @@ sakura-cli show ab01234567
 | `sakura-cli logout` | このCLIが端末に保存したセッションを削除する |
 | `sakura-cli completion zsh` | Zshの補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
+
+オプションはサブコマンドの後に指定します。`sakura-cli list --help` や `sakura-cli help show` で、各コマンドの引数とオプションを確認できます。
 
 ### JSONで取得する
 
