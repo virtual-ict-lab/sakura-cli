@@ -1,6 +1,8 @@
 {
   "name": "@virtual-ict-lab/sakura-cli",
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "version": "0.1.0",
   "description": "さくら連絡網の受信者向け非公式CLI。連絡の一覧と本文をターミナルで表示します。",
   "license": "MIT",
@@ -21,7 +23,13 @@
     "completions/_sakura-cli"
   ],
   "type": "module",
-  "scripts": { "test": "node --test" },
-  "bin": {"sakura-cli": "sakura-cli.js"},
-  "dependencies": {"playwright-core": "1.66.0"}
+  "scripts": {
+    "test": "node --test"
+  },
+  "bin": {
+    "sakura-cli": "sakura-cli.js"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
 }
