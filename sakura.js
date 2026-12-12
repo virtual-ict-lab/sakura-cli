@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+import { chromium } from 'playwright-core';
+import { mkdir, rename, rm, writeFile, readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { parseArgs } from 'node:util';
+
+const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'sakura-renraku');
+const state = join(dir, 'session.json');
+const site = 'https://www.390390.jp';
+const link = 'a.link[href*="/message/detail?key="]';
+const loginRequired = 'sakura login でログインしてください。';
+const help = `さくら連絡網（受信者用・非公式）
+  sakura login            通知メールのリンクでログイン
+  sakura logout           このCLIの保存済みセッションを削除`;
+
+function clean(text) {
+  return text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').trim();
+}
+
+async function save(context) {
+  const data = await context.storageState();
+  const official = host => /(^|\.)390390\.jp$/.test(host);
+  data.cookies = data.cookies.filter(c => official(c.domain));
+  data.origins = data.origins.filter(o => official(new URL(o.origin).hostname));
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const temp = `${state}.${process.pid}`;
+  await writeFile(temp, JSON.stringify(data), { mode: 0o600, flag: 'wx' });
+  await rename(temp, state);
+}
+
+async function login(context, page) {
+  console.error('PCで受け取った通知メールの末尾にあるマイページのリンクをコピーし、開いたウィンドウに貼り付けてください。');
+  await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8">
+    <title>sakura CLI | メールからログイン</title>
+    <style>
+      body{max-width:640px;margin:10vh auto;padding:24px;font:17px/1.8 sans-serif;color:#253047}
+      input,button{font:inherit;padding:8px 12px;border:1px solid #8994a8;border-radius:6px}
+      input{width:100%;box-sizing:border-box}button{background:#234e85;color:white;cursor:pointer}
+      #error{color:#a01830}aside{background:#f2f5fa;padding:16px;margin-top:30px}
+    </style>
+    <small>sakura CLI（非公式）</small>
+    <h1>メールからログイン</h1>
+    <p>① PCでさくら連絡網の通知メールを開きます。<br>
+    ② メール末尾のマイページへのリンクを右クリックし、<b>リンクのアドレスをコピー</b>します。</p>
+    <form>
+      <label>③ コピーしたリンクをここに貼り付けてください。
+      <input type="password" autocomplete="off" autofocus required placeholder="Ctrl + V"></label>
+      <div id="error" role="alert"></div>
+      <p><button>公式サイトを開く</button></p>
+    </form>
+    マイページの連絡一覧が表示されると、自動で保存してウィンドウを閉じます。
+    <aside><b>パスコードを求められたら</b><br>
+    「マイページのご案内」のログイン用URLと同じメールにあるワンタイムパスコードを入力してください。学校の登録用認証コードとは別です。</aside>
+    <aside><b>空メールの送信を求められたら</b><br>
+    通知を受け取っているアドレスから送信してください。届いた「マイページのご案内」のログイン用URLを、このウィンドウのアドレスバー（Ctrl + L）に貼り付けて開き、ワンタイムパスコードを入力します。</aside>
+    <script>
+      document.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        const input = document.querySelector('input');
+        try {
+          const url = new URL(input.value.trim());
+          if (url.protocol === 'https:' && !url.username && !url.password &&
+              (url.hostname === '390390.jp' || url.hostname.endsWith('.390390.jp'))) {
+            input.value = '';
+            location.assign(url.href);
+            return;
+          }
+        } catch {}
+        document.querySelector('#error').textContent = '390390.jp の https リンクをコピーしてください。';
+      };
+    </script></html>`);
+  await new Promise((resolve, reject) => {
+    const watch = tab => {
+      tab.waitForFunction(selector =>
+        ['https://www.390390.jp', 'https://390390.jp'].includes(location.origin) &&
+        ['/home/', '/home/message'].includes(location.pathname) &&
+        !!document.querySelector(selector),
+      `${link}, .empty__description`, {timeout:0, polling:500}).then(resolve).catch(() => {
+        if (!context.pages().length) reject(new Error('ログインを中止しました。'));
+      });
+    };
+    context.on('page', watch);
+    watch(page);
+  });
+  await save(context);
+  console.log('ログインしました。');
+}
+
+async function run() {
+  const { values, positionals: args } = parseArgs({
+    allowPositionals: true,
+    options: { help: {type:'boolean', short:'h'} },
+  });
+  const [cmd, id] = args;
+  if (!cmd || values.help || cmd === 'help') return console.log(help);
+  if (!['login','logout'].includes(cmd) ||
+      args.length !== 1) {
+    throw new Error(help);
+  }
+  if (cmd === 'logout') {
+    await rm(state, {force:true});
+    return console.log('保存済みセッションを削除しました。');
+  }
+  let storageState;
+  if (cmd !== 'login') {
+    try { storageState = JSON.parse(await readFile(state, 'utf8')); }
+    catch { throw new Error(loginRequired); }
+  }
+  const interactive = cmd === 'login';
+  const browser = await chromium.launch({ executablePath:'/usr/bin/chromium', headless:!interactive });
+  try {
+    const context = await browser.newContext({ storageState, locale:'ja-JP', ...(interactive && {viewport:null}) });
+    const page = await context.newPage();
+    if (cmd === 'login') return await login(context, page);
+  } finally { await browser.close(); }
+}
+
+run().catch(error => {
+  console.error(error.name === 'TimeoutError' ? '表示がタイムアウトしました。' : error.message);
+  process.exitCode = 1;
+});
