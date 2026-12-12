@@ -1,0 +1,7 @@
+{
+  "name": "sakura-renraku",
+  "private": true,
+  "type": "module",
+  "bin": {"sakura": "./sakura.js"},
+  "dependencies": {"playwright-core": "1.66.0"}
+}
