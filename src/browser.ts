@@ -2,7 +2,7 @@ import { accessSync, constants, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
 
-function executable(file) {
+function executable(file: string) {
   try {
     accessSync(file, constants.X_OK);
     return statSync(file).isFile();
@@ -11,7 +11,7 @@ function executable(file) {
   }
 }
 
-function* candidates(platform, env, home) {
+function* candidates(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string) {
   const windows = platform === 'win32';
   const path = windows ? win32 : posix;
   const names = windows

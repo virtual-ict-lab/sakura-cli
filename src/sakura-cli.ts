@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
-import { help, parseCommand } from './args.js';
+import { chromium, type Page } from 'playwright-core';
+import { help, parseCommand, type BrowserCommand } from './args.js';
 import { findBrowser } from './browser.js';
 import { login } from './pages/login.js';
 import { listMessages, readMessage, site } from './pages/messages.js';
 import { cacheIds, clearIds, clearSession, loadSession, saveSession } from './storage.js';
 import { ask, printList, printMessage } from './terminal.js';
 
-async function runCommand(page, { command, id, unread, json }) {
-  switch (command) {
+async function runCommand(page: Page, options: BrowserCommand) {
+  switch (options.command) {
     case 'login':
       await clearIds();
       await login(page);
@@ -19,13 +19,13 @@ async function runCommand(page, { command, id, unread, json }) {
       await ask('操作が終わったらここで Enter: ');
       return 'セッションを保存しました。';
     case 'list': {
-      const items = await listMessages(page, unread);
+      const items = await listMessages(page, options.unread);
       await cacheIds(items);
-      printList(items, json);
+      printList(items, options.json);
       break;
     }
     case 'show':
-      printMessage(await readMessage(page, id), json);
+      printMessage(await readMessage(page, options.id), options.json);
       break;
   }
 }
@@ -35,7 +35,7 @@ async function run() {
   const { command } = options;
   if (command === 'help') return console.log(help);
   if (command === 'completion') {
-    return process.stdout.write(await readFile(new URL('../completions/_sakura-cli', import.meta.url)));
+    return process.stdout.write(await readFile(new URL('../../completions/_sakura-cli', import.meta.url)));
   }
   if (command === 'logout') {
     await clearSession();
