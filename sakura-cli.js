@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { chromium } from 'playwright-core';
+import { findBrowser } from './browser.js';
 import { createHash } from 'node:crypto';
 import { mkdir, rename, rm, writeFile, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -173,7 +174,7 @@ async function run() {
     catch { throw new Error(loginRequired); }
   }
   const interactive = ['login', 'open'].includes(cmd);
-  const browser = await chromium.launch({ executablePath:'/usr/bin/chromium', headless:!interactive });
+  const browser = await chromium.launch({ executablePath:findBrowser(), headless:!interactive });
   try {
     const context = await browser.newContext({ storageState, locale:'ja-JP', ...(interactive && {viewport:null}) });
     const page = await context.newPage();
