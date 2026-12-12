@@ -60,4 +60,4 @@ GitHub Actionsは実行時に短時間だけ有効な認証情報を取得しま
 
 4. GitHub Actionsで `publish` の成功を確認し、`npm view @vict-lab/sakura-cli@0.1.1 version` で公開結果を確認します。
 
-ワークフローは `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれる場合だけ公開します。`check` ジョブが動作を確認したアーカイブを、`publish` ジョブが再ビルドせずに公開します。PRでは `check` だけを実行します。
+`publish.yml` は `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれることを確認します。その後、PRと共通の `ci.yml` で検証したアーカイブを再ビルドせずに公開します。PRでは `ci.yml` だけを実行します。
