@@ -31,6 +31,21 @@ async function save(context) {
 }
 
 async function login(context, page) {
+  context.on('dialog', async dialog => {
+    const source = dialog.page()?.url() || '';
+    if (!/^https:\/\/(?:www\.)?390390\.jp\//.test(source)) {
+      return dialog.dismiss().catch(() => {});
+    }
+    console.error(`\nさくら連絡網からの通知：${clean(dialog.message())}`);
+    let accept = dialog.type() === 'alert';
+    if (dialog.type() === 'confirm' && process.stdin.isTTY) {
+      const rl = createInterface({input:process.stdin, output:process.stderr});
+      try {
+        accept = /^y$/i.test(await rl.question('続けますか？ [y/N] '));
+      } finally { rl.close(); }
+    }
+    await (accept ? dialog.accept() : dialog.dismiss()).catch(() => {});
+  });
   console.error('PCで受け取った通知メールの末尾にあるマイページのリンクをコピーし、開いたウィンドウに貼り付けてください。');
   await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8">
     <title>sakura CLI | メールからログイン</title>
@@ -52,7 +67,7 @@ async function login(context, page) {
     </form>
     マイページの連絡一覧が表示されると、自動で保存してウィンドウを閉じます。
     <aside><b>パスコードを求められたら</b><br>
-    「マイページのご案内」のログイン用URLと同じメールにあるワンタイムパスコードを入力してください。学校の登録用認証コードとは別です。</aside>
+    「マイページのご案内」のログイン用URLと同じメールにあるワンタイムパスコードを入力してください。学校の登録用認証コードとは別です。エラー通知はターミナルにも表示されます。</aside>
     <aside><b>空メールの送信を求められたら</b><br>
     通知を受け取っているアドレスから送信してください。届いた「マイページのご案内」のログイン用URLを、このウィンドウのアドレスバー（Ctrl + L）に貼り付けて開き、ワンタイムパスコードを入力します。</aside>
     <script>
