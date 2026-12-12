@@ -125,3 +125,7 @@ sakura-cli show ab01234567 --json
 ログイン方法は[公式の利用者マニュアル](https://xn--y8jl1nm041aulav72g.jp/manual/articles/マイページへのログイン方法/)、メールの受信設定は[公式FAQ](https://xn--y8jl1nm041aulav72g.jp/faq/)を参照してください。
 
 CLIの不具合は [GitHub Issues](https://github.com/virtual-ict-lab/sakura-cli/issues) に報告してください。ログイン用URL、パスコード、`session.json`、学校からの連絡内容は掲載しないでください。
+
+## メンテナー向け
+
+[npmへのリリース手順](RELEASING.md)
