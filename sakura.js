@@ -15,6 +15,7 @@ const loginRequired = 'sakura login でログインしてください。';
 const help = `さくら連絡網（受信者用・非公式）
   sakura login            通知メールのリンクでログイン
   sakura list [--unread]  最新の連絡を一覧表示（初期表示分）
+  sakura show ID          本文を表示（開封扱いになる場合があります）
   sakura open             マイページをブラウザで開く
   sakura logout           このCLIの保存済みセッションを削除`;
 
@@ -141,8 +142,8 @@ async function run() {
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
-  if (!['login','list','open','logout'].includes(cmd) ||
-      args.length !== 1 ||
+  if (!['login','list','show','open','logout'].includes(cmd) ||
+      (cmd === 'show' ? args.length !== 2 || !/^[a-f0-9]{10}$/.test(id) : args.length !== 1) ||
       (values.unread && cmd !== 'list')) {
     throw new Error(help);
   }
@@ -175,6 +176,18 @@ async function run() {
       const items = rows.filter(r => !values.unread || r.unread).map(({index, key, ...item}) => item);
       if (!items.length) console.log('該当する連絡はありません。');
       else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);
+    } else {
+      const matches = rows.filter(r => r.id === id);
+      if (matches.length !== 1) throw new Error('該当する連絡を特定できません。sakura list で確認してください。');
+      const {index, key, unread, ...item} = matches[0];
+      const opened = await page.locator(link).nth(index).evaluate((a, expected) => {
+        if (new URL(a.href).searchParams.get('key') !== expected) return false;
+        a.click();
+        return true;
+      }, key);
+      if (!opened) throw new Error('一覧が更新されました。もう一度実行してください。');
+      item.body = clean(await page.locator('.message-detail__text').innerText({timeout:15000}));
+      console.log(`${item.title}\n${item.from}  ${item.date}\n\n${item.body}`);
     }
     await save(context);
   } finally { await browser.close(); }
