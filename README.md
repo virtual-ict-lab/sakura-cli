@@ -27,9 +27,13 @@ sakura-cli --help
 
 | コマンド | 内容 |
 | --- | --- |
+| `npm run check` | BiomeでLint、書式、インポートの並び順を検査する |
+| `npm run fix` | Biomeで書式を整え、安全に自動修正できる指摘を直す |
 | `npm run typecheck` | `src/` と `test/` の型をチェックする |
 | `npm run build` | TypeScriptをJavaScriptに変換し、ログイン画面のHTMLとともに `dist/` に出力する |
 | `npm test` | ビルドしてテストを実行する |
+
+Biomeの対象は `src/` と `test/` のTypeScript、`scripts/` の `.mjs` ファイルです。`npm run fix` の後に `npm run check` で残った指摘を確認してください。
 
 `npm link` で登録したコマンドは `dist/` のファイルを使います。ソースを変更したら、もう一度 `npm run build` を実行してください。
 
