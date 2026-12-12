@@ -1,4 +1,5 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { writeFile } from 'atomically';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { BrowserContext } from 'playwright-core';
@@ -23,9 +24,7 @@ export async function saveSession(context: BrowserContext) {
   data.cookies = data.cookies.filter(c => official(c.domain));
   data.origins = data.origins.filter(o => official(new URL(o.origin).hostname));
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  const temp = `${state}.${process.pid}`;
-  await writeFile(temp, JSON.stringify(data), { mode: 0o600, flag: 'wx' });
-  await rename(temp, state);
+  await writeFile(state, JSON.stringify(data), { mode: 0o600 });
 }
 
 export async function clearSession() {

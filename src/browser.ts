@@ -1,14 +1,9 @@
-import { accessSync, constants, statSync } from 'node:fs';
+import { sync as isExecutable } from 'isexe';
 import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
 
 function executable(file: string) {
-  try {
-    accessSync(file, constants.X_OK);
-    return statSync(file).isFile();
-  } catch {
-    return false;
-  }
+  return isExecutable(file, { ignoreErrors: true });
 }
 
 function* candidates(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string) {

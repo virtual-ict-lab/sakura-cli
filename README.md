@@ -111,6 +111,8 @@ sakura-cli show ab01234567
 | `sakura-cli completion zsh` | Zshの補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
 
+オプションはサブコマンドの後に指定します。`sakura-cli list --help` や `sakura-cli help show` で、各コマンドの引数とオプションを確認できます。
+
 ### JSONで取得する
 
 ```sh
