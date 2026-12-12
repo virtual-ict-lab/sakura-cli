@@ -23,6 +23,7 @@
   ],
   "type": "module",
   "scripts": {
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && cd dist && node --test",
@@ -32,6 +33,8 @@
     "sakura-cli": "dist/src/sakura-cli.js"
   },
   "dependencies": {
+    "@commander-js/extra-typings": "^14.0.0",
+    "commander": "^14.0.3",
     "playwright-core": "1.66.0"
   },
   "devDependencies": {
