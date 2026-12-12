@@ -7,23 +7,24 @@
 [npmの仕様](https://docs.npmjs.com/cli/v11/commands/npm-trust/)では、Trusted Publisherを登録する前にパッケージを公開しておく必要があります。
 
 1. `main` を最新にし、`git status --short` で作業中の変更がないことを確認します。
-2. `npm login` でnpmにログインし、`npm whoami` で公開に使うアカウントを確認します。
-3. 次のコマンドでテストを実行し、公開するパッケージ名、バージョン、ファイル一覧を確認します。
+2. `npm login` でnpmにログインし、`npm whoami` で公開に使うアカウントを確認します。npmの組織 `@vict-lab` への参加と公開権限、アカウントの[二要素認証](https://docs.npmjs.com/configuring-two-factor-authentication/)を確認してください。
+3. `npm test` でTypeScriptをビルドしてテストを実行し、その成果物をアーカイブにまとめます。`--ignore-scripts` を指定すると `prepack` は実行されないため、`npm test` が成功してから `npm pack` を実行してください。
 
    ```sh
    npm ci --ignore-scripts
    npm test
-   npm publish --dry-run --access public --ignore-scripts
+   npm pack --ignore-scripts
+   npm publish ./vict-lab-sakura-cli-0.1.0.tgz --dry-run --access public --ignore-scripts
    ```
 
-4. 表示が `@vict-lab/sakura-cli@0.1.0` で、配布内容に問題がなければ公開します。
+4. パッケージ名とバージョンが `@vict-lab/sakura-cli@0.1.0` であることを確認します。`dist/src/sakura-cli.js`、`dist/src/pages/login.html`、`completions/_sakura-cli` が含まれていれば、確認したアーカイブを公開します。
 
    ```sh
-   npm publish --access public --ignore-scripts
+   npm publish ./vict-lab-sakura-cli-0.1.0.tgz --access public --ignore-scripts
    npm view @vict-lab/sakura-cli@0.1.0 version
    ```
 
-手動で公開した `v0.1.0` タグをプッシュすると、同じバージョンの公開を再度試みます。タグによる公開は次のバージョンから始めてください。
+手動で `0.1.0` を公開した後に `v0.1.0` タグをプッシュすると、同じバージョンの公開を再度試みます。タグによる公開は次のバージョンから始めてください。
 
 ## 次のリリース直前：Trusted Publisherを登録する
 
@@ -59,4 +60,4 @@ GitHub Actionsは実行時に短時間だけ有効な認証情報を取得しま
 
 4. GitHub Actionsで `publish` の成功を確認し、`npm view @vict-lab/sakura-cli@0.1.1 version` で公開結果を確認します。
 
-ワークフローは `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれる場合だけ公開します。PRではテストと配布物の動作確認だけを実行します。
+ワークフローは `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれる場合だけ公開します。`check` ジョブが動作を確認したアーカイブを、`publish` ジョブが再ビルドせずに公開します。PRでは `check` だけを実行します。
