@@ -3,12 +3,13 @@ import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { mkdir, rename, rm, writeFile, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
 const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'sakura-renraku');
 const state = join(dir, 'session.json');
+const ids = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'sakura-renraku', 'ids');
 const site = 'https://www.390390.jp';
 const link = 'a.link[href*="/message/detail?key="]';
 const loginRequired = 'sakura login でログインしてください。';
@@ -18,6 +19,7 @@ const help = `さくら連絡網（受信者用・非公式）
   sakura show ID          本文を表示（開封扱いになる場合があります）
   sakura open             マイページをブラウザで開く
   sakura logout           このCLIの保存済みセッションを削除
+  sakura completion zsh   Zshの補完スクリプトを出力
 list / show は --json に対応。`;
 
 function clean(text) {
@@ -136,6 +138,15 @@ async function login(context, page) {
   console.log('ログインしました。sakura list で連絡を確認できます。');
 }
 
+async function cacheIds(items) {
+  try {
+    await mkdir(dirname(ids), {recursive:true, mode:0o700});
+    await writeFile(ids, items.map(item => item.id).join('\n'), {mode:0o600});
+  } catch {
+    // 一覧は補完用キャッシュを書き込めない環境でも表示する。
+  }
+}
+
 async function run() {
   const { values, positionals: args } = parseArgs({
     allowPositionals: true,
@@ -143,6 +154,9 @@ async function run() {
   });
   const [cmd, id] = args;
   if (!cmd || values.help || cmd === 'help') return console.log(help);
+  if (cmd === 'completion' && args.length === 2 && id === 'zsh' && !values.json && !values.unread) {
+    return process.stdout.write(await readFile(new URL('./completions/_sakura', import.meta.url)));
+  }
   if (!['login','list','show','open','logout'].includes(cmd) ||
       (cmd === 'show' ? args.length !== 2 || !/^[a-f0-9]{10}$/.test(id) : args.length !== 1) ||
       (values.unread && cmd !== 'list') || (values.json && !['list','show'].includes(cmd))) {
@@ -150,6 +164,7 @@ async function run() {
   }
   if (cmd === 'logout') {
     await rm(state, {force:true});
+    await rm(ids, {force:true});
     return console.log('保存済みセッションを削除しました。');
   }
   let storageState;
@@ -162,7 +177,10 @@ async function run() {
   try {
     const context = await browser.newContext({ storageState, locale:'ja-JP', ...(interactive && {viewport:null}) });
     const page = await context.newPage();
-    if (cmd === 'login') return await login(context, page);
+    if (cmd === 'login') {
+      await rm(ids, {force:true});
+      return await login(context, page);
+    }
     if (cmd === 'open') {
       await page.goto(`${site}/home/`);
       const rl = createInterface({input:process.stdin, output:process.stderr});
@@ -175,6 +193,7 @@ async function run() {
     const rows = await inbox(page);
     if (cmd === 'list') {
       const items = rows.filter(r => !values.unread || r.unread).map(({index, key, ...item}) => item);
+      await cacheIds(items);
       if (values.json) console.log(JSON.stringify(items));
       else if (!items.length) console.log('該当する連絡はありません。');
       else for (const r of items) console.log(`${r.id}  ${r.unread ? '未開封' : '開封済'}  ${r.date}  ${r.from}  ${r.title}`);

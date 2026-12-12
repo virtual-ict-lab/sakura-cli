@@ -1,0 +1,47 @@
+#compdef sakura
+
+_sakura() {
+  local -a commands_list ids
+  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/sakura-renraku/ids
+  local state
+  commands_list=(
+    'login:メールでログイン'
+    'list:連絡一覧を表示'
+    'show:本文を表示'
+    'open:マイページを開く'
+    'logout:セッションを削除'
+    'completion:補完スクリプトを出力'
+  )
+  if (( CURRENT == 2 )); then
+    _arguments '(-h --help)'{-h,--help}'[使い方を表示]' '1:コマンド:->commands' && return
+    [[ $state == commands ]] && _describe 'コマンド' commands_list
+    return
+  fi
+  local cmd=$words[2]
+  shift words
+  (( CURRENT-- ))
+  case $cmd in
+    list)
+      _arguments '--unread[未開封のみ表示]' '--json[JSONで出力]' '--help[使い方を表示]' ;;
+    show)
+      _arguments '--json[JSONで出力]' '--help[使い方を表示]' '1:連絡ID:->ids' && return
+      if [[ $state == ids ]]; then
+        [[ -s $cache ]] && ids=("${(@f)$(<$cache)}")
+        if (( $#ids )); then
+          compadd -a ids
+        else
+          _message 'sakura list で連絡IDを取得してください'
+        fi
+      fi ;;
+    completion)
+      _arguments '1:シェル:(zsh)' '--help[使い方を表示]' ;;
+    login|open|logout)
+      _arguments '--help[使い方を表示]' ;;
+  esac
+}
+
+if [[ ${zsh_eval_context[-1]} == file ]]; then
+  compdef _sakura sakura
+else
+  _sakura "$@"
+fi

@@ -22,6 +22,18 @@ sakura --help
 
 `npm link` で `sakura` コマンドを登録します。登録せずに試す場合は、リポジトリ内で `sakura` の代わりに `node sakura.js` を使えます。
 
+### ZshでTab補完を使う
+
+`compinit` の実行後に次の行を `~/.zshrc` で読み込むと、サブコマンドやオプションを補完できます。
+
+```zsh
+source <(sakura completion zsh)
+```
+
+`sakura show ` の後で Tab を押すと、直近の `sakura list` に表示されたIDが候補になります。`list --unread` の直後は未開封のIDだけが対象です。補完時に通信は行いません。
+
+CLIは候補のIDだけを `${XDG_CACHE_HOME:-$HOME/.cache}/sakura-renraku/ids` に保存します。`login` と `logout` で候補を消去します。
+
 ## メールでログインする
 
 `sakura login` を実行するだけではメールは届きません。次の手順でログイン用URLとワンタイムパスコードを取得します。
@@ -64,6 +76,7 @@ sakura show ab01234567
 | `sakura show ID` | 指定した連絡の本文を表示する |
 | `sakura open` | マイページを開く。操作を終えたらターミナルで Enter を押す |
 | `sakura logout` | このCLIが端末に保存したセッションを削除する |
+| `sakura completion zsh` | Zshの補完スクリプトを出力する |
 | `sakura --help` | コマンドの使い方を表示する |
 
 ### JSONで取得する
