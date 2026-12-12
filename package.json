@@ -1,6 +1,23 @@
 {
   "name": "sakura-renraku",
-  "private": true,
+  "version": "0.1.0",
+  "description": "さくら連絡網の受信者向け非公式CLI。連絡の一覧と本文をターミナルで表示します。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/virtual-ict-lab/sakura-cli.git"
+  },
+  "homepage": "https://github.com/virtual-ict-lab/sakura-cli#readme",
+  "bugs": {
+    "url": "https://github.com/virtual-ict-lab/sakura-cli/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "sakura.js",
+    "completions/_sakura"
+  ],
   "type": "module",
   "bin": {"sakura": "./sakura.js"},
   "dependencies": {"playwright-core": "1.66.0"}
