@@ -37,22 +37,25 @@ npmのパッケージ名は `@virtual-ict-lab/sakura-cli` です。スコープ�
 
 ### ブラウザを指定する
 
-`sakura-cli` は、まず `PATH` にある Chromium または Google Chrome を探します。見つからなければ、Linuxでは `/usr/bin` など、macOSでは `Applications`、Windowsでは `Program Files` や `LOCALAPPDATA` の下を探します。
+通常は設定不要です。`sakura-cli` は `PATH`、OSごとの標準的なインストール先の順に Chromium または Google Chrome を探します。
 
-自動検出できない場合や使うブラウザを選びたい場合は、環境変数 `SAKURA_CLI_BROWSER` に実行ファイルの絶対パスを指定してください。指定したファイルが見つからない場合は、自動検出に切り替えずに終了します。
+ブラウザを指定するには、次のコマンドで設定ファイルの場所を確認します。ファイルがまだなくてもパスを表示できます。
 
 ```sh
-# Linux
-export SAKURA_CLI_BROWSER=/usr/bin/chromium
-
-# macOS
-export SAKURA_CLI_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+sakura-cli config path
 ```
 
-```powershell
-# Windows（PowerShell）
-$env:SAKURA_CLI_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+表示された場所に `config.json` を作り、`browserPath` に実行ファイルの絶対パスを指定してください。Linuxでは通常 `~/.config/sakura-cli/config.json` です。`XDG_CONFIG_HOME` を設定している場合は、その下の `sakura-cli/config.json` を使います。
+
+```json
+{
+  "browserPath": "/usr/bin/chromium"
+}
 ```
+
+macOSの指定例は `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`、Windowsの指定例は `"C:/Program Files/Google/Chrome/Application/chrome.exe"` です。
+
+以前の環境変数 `SAKURA_CLI_BROWSER` は読み取りません。使っていた場合は、同じパスを `browserPath` に移してください。指定したファイルを実行できない場合はエラーで終了します。自動検出に戻すには `browserPath` を削除して `{}` にします。
 
 ### ZshでTab補完を使う
 
@@ -108,6 +111,7 @@ sakura-cli show ab01234567
 | `sakura-cli show ID` | 指定した連絡の本文を表示する |
 | `sakura-cli open` | マイページを開く。操作を終えたらターミナルで Enter を押す |
 | `sakura-cli logout` | このCLIが端末に保存したセッションを削除する |
+| `sakura-cli config path` | 設定ファイルの場所を表示する |
 | `sakura-cli completion zsh` | Zshの補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
 

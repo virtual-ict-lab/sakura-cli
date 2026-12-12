@@ -3,11 +3,13 @@ import test from 'node:test';
 import { findBrowser } from '../src/browser.js';
 
 test('明示した実行ファイルを優先し、指定が誤っていても別のブラウザを起動しない', () => {
-  const env = { PATH: '/bin', SAKURA_CLI_BROWSER: '/custom/My Chrome' };
+  const env = { PATH: '/bin' };
   const canRun = (file: string) => ['/bin/chromium', '/custom/My Chrome'].includes(file);
-  assert.equal(findBrowser({platform:'linux', env, canRun}), '/custom/My Chrome');
-  env.SAKURA_CLI_BROWSER = '/missing';
-  assert.throws(() => findBrowser({platform:'linux', env, canRun}), /SAKURA_CLI_BROWSER/);
+  const options = { platform: 'linux', env, canRun } as const;
+  assert.equal(findBrowser({ ...options, browserPath: '/custom/My Chrome' }), '/custom/My Chrome');
+  for (const browserPath of ['/missing', 'relative/chrome']) {
+    assert.throws(() => findBrowser({ ...options, browserPath }), /browserPath/);
+  }
 });
 
 test('LinuxではPATHの順序を守り、空の要素と相対パスを除く', () => {
@@ -31,5 +33,5 @@ test('WindowsのPATHとユーザー別インストールを検索する', () => 
 });
 
 test('検出できない場合は実行ファイルの指定方法を案内する', () => {
-  assert.throws(() => findBrowser({env:{}, canRun:() => false}), /見つかりません.*SAKURA_CLI_BROWSER/);
+  assert.throws(() => findBrowser({env:{}, canRun:() => false}), /見つかりません.*browserPath/);
 });
