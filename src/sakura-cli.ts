@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typings';
+import { configPath } from './config.js';
 import { login } from './pages/login.js';
 import { listMessages, readMessage, site } from './pages/messages.js';
 import { withPage } from './session.js';
@@ -63,6 +64,12 @@ cli.command('logout')
     await clearSession();
     console.log('保存済みセッションを削除しました。');
   });
+
+cli.command('config')
+  .description('設定ファイルの場所を確認')
+  .command('path')
+  .description('config.json の絶対パスを表示')
+  .action(() => console.log(configPath));
 
 cli.command('completion')
   .description('シェルの補完スクリプトを出力')
