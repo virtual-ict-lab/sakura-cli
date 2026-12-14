@@ -14,6 +14,8 @@ test('設定がなければ自動検出し、指定されたパスの空白は�
   assert.deepEqual(await loadConfig(file), {});
   await writeFile(file, '{"browserPath":"/opt/Google Chrome"}');
   assert.deepEqual(await loadConfig(file), { browserPath: '/opt/Google Chrome' });
+  await writeFile(file, '{"color":"never"}');
+  assert.deepEqual(await loadConfig(file), { color: 'never' });
 });
 
 test('不正なJSONや設定項目の誤記は設定先を添えて通知する', async (t) => {
@@ -26,6 +28,7 @@ test('不正なJSONや設定項目の誤記は設定先を添えて通知する'
     '{"browserPat":"/bin/example"}',
     '{"browserPath":false}',
     '{"browserPath":""}',
+    '{"color":"invalid"}',
   ]) {
     await writeFile(file, content);
     await assert.rejects(loadConfig(file), /config\.json: .*?(JSON|browserPath)/);

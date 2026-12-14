@@ -13,12 +13,12 @@ _sakura-cli() {
     'config:設定ファイルの場所を確認'
     'completion:補完スクリプトを出力'
   )
-  if [[ $words[2] == --verbose ]] && (( CURRENT > 2 )); then
+  while [[ $words[2] == --verbose || $words[2] == --no-color ]] && (( CURRENT > 2 )); do
     words[2]=()
     (( CURRENT-- ))
-  fi
+  done
   if (( CURRENT == 2 )); then
-    _arguments '(-h --help)'{-h,--help}'[使い方を表示]' '(-V --version)'{-V,--version}'[バージョンを表示]' '--verbose[診断情報を表示]' '1:コマンド:->commands' && return
+    _arguments '(-h --help)'{-h,--help}'[使い方を表示]' '(-V --version)'{-V,--version}'[バージョンを表示]' '--verbose[診断情報を表示]' '--no-color[色を無効化]' '1:コマンド:->commands' && return
     [[ $state == commands ]] && _describe 'コマンド' commands_list
     return
   fi
@@ -29,7 +29,7 @@ _sakura-cli() {
     list)
       _arguments '--unread[未開封のみ表示]' '--json[JSONで出力]' '--help[使い方を表示]' ;;
     show)
-      _arguments '--json[JSONで出力]' '--help[使い方を表示]' '1:連絡ID:->ids' && return
+      _arguments '--json[JSONで出力]' '--no-pager[ページャーを無効化]' '--help[使い方を表示]' '1:連絡ID:->ids' && return
       if [[ $state == ids ]]; then
         [[ -s $cache ]] && ids=("${(@f)$(<$cache)}")
         if (( $#ids )); then

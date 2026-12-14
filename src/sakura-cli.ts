@@ -17,6 +17,7 @@ const cli = new Command()
     'バージョンを表示',
   )
   .option('--verbose', '処理の進み具合を標準エラー出力に表示')
+  .option('--no-color', '色を付けずに表示')
   .description('さくら連絡網（受信者用・非公式）')
   .helpOption('-h, --help', '使い方を表示')
   .helpCommand('help [command]', 'コマンドごとの使い方を表示')
@@ -39,10 +40,10 @@ cli
   .option('--unread', '未開封の連絡だけを表示')
   .option('--json', 'JSONで出力')
   .action((options) =>
-    withPage('headless', cli.opts(), async (page) => {
+    withPage('headless', cli.opts(), async (page, config) => {
       const items = await listMessages(page, options.unread);
       await cacheIds(items);
-      printList(items, options.json);
+      printList(items, options.json, cli.opts().color === false ? 'never' : config.color);
     }),
   );
 
@@ -56,11 +57,11 @@ cli
     return value;
   })
   .option('--json', 'JSONで出力')
-  .action((id, options) =>
-    withPage('headless', cli.opts(), async (page) => {
-      printMessage(await readMessage(page, id), options.json);
-    }),
-  );
+  .option('--no-pager', 'ページャーを使わずに本文を表示')
+  .action(async (id, options) => {
+    const item = await withPage('headless', cli.opts(), (page) => readMessage(page, id));
+    printMessage(item, options.json, options.pager);
+  });
 
 cli
   .command('open')
