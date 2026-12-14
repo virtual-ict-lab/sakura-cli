@@ -43,6 +43,8 @@ test('誤った引数はセッションの読み込みやブラウザ起動よ�
     ['show', 'invalid'],
     ['show', '0123456789', '--unread'],
     ['login', '--json'],
+    ['search'],
+    ['search', '　'],
     ['list', 'extra'],
     ['completion', 'bash'],
     ['config'],

@@ -68,6 +68,19 @@ export async function listMessages(page: Page, unreadOnly = false): Promise<Mess
   return rows.filter((row) => !unreadOnly || row.unread).map(({ index, key, ...item }) => item);
 }
 
+// 全角・半角と大文字・小文字の違いを無視して比べる。
+function normalize(text: string) {
+  return text.normalize('NFKC').toLowerCase();
+}
+
+export function searchMessages(items: MessageSummary[], query: string) {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  return items.filter((item) => {
+    const text = normalize(`${item.title}\n${item.from}`);
+    return words.every((word) => text.includes(word));
+  });
+}
+
 export async function readMessage(page: Page, id: string): Promise<Message> {
   const rows = await inbox(page);
   const matches = rows.filter((row) => row.id === id);

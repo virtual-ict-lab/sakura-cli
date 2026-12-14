@@ -12,7 +12,9 @@ import { login } from '../src/pages/login.js';
 const home = await mkdtemp(join(tmpdir(), 'sakura-messages-'));
 process.env.XDG_STATE_HOME = home;
 const { loadSession, saveSession, loginRequired } = await import('../src/storage.js');
-const { listMessages, readMessage, site } = await import('../src/pages/messages.js');
+const { listMessages, readMessage, searchMessages, site } = await import(
+  '../src/pages/messages.js'
+);
 const { checkStatus } = await import('../src/status.js');
 
 let browser: Browser;
@@ -159,4 +161,19 @@ test('ログイン中・期限切れ・判定不能・通信失敗を、連絡�
     checkStatus(() => Promise.reject(config)),
     config,
   );
+});
+
+test('件名と送信元を日本語の表記ゆれを吸収して検索し、連絡を開かない', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  inbox.html = unread.replace('遠足のお知らせ', 'ＰＴＡ総会とﾊﾞｻﾞｰ') + read;
+  await page.goto(`${site}/home/`);
+  const items = await listMessages(page);
+  const search = (query: string) => searchMessages(items, query).map((item) => item.title);
+  assert.deepEqual(search('図書室'), ['図書室の開館日']);
+  assert.deepEqual(search('pta　バザー'), ['ＰＴＡ総会とﾊﾞｻﾞｰ']);
+  assert.deepEqual(search('総会 学年主任'), ['ＰＴＡ総会とﾊﾞｻﾞｰ']);
+  assert.deepEqual(search('総会 図書室'), []);
+  assert.deepEqual(search('休講'), []);
+  assert.deepEqual(inbox.opened, []);
 });

@@ -4,7 +4,7 @@ import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typ
 import { configPath } from './config.js';
 import { describeError, ExitCode } from './errors.js';
 import { login } from './pages/login.js';
-import { listMessages, readMessage, site } from './pages/messages.js';
+import { listMessages, readMessage, searchMessages, site } from './pages/messages.js';
 import { withPage } from './session.js';
 import { checkStatus } from './status.js';
 import { cacheIds, clearIds, clearSession } from './storage.js';
@@ -56,9 +56,23 @@ cli
   );
 
 cli
+  .command('search')
+  .description('一覧の初期表示分から、件名と送信元を検索（本文は検索せず、連絡も開きません）')
+  .argument('<キーワード>', '空白で区切ると、すべての語を含む連絡に絞り込む', (value) => {
+    if (!value.trim()) throw new InvalidArgumentError('キーワードを指定してください。');
+    return value;
+  })
+  .option('--json', 'JSONで出力')
+  .action((query, options) =>
+    withPage('headless', async (page) => {
+      printList(searchMessages(await listMessages(page), query), options.json);
+    }),
+  );
+
+cli
   .command('show')
   .description('本文を表示（開封扱いになる場合があります）')
-  .argument('<ID>', 'sakura-cli list に表示された連絡ID', (value) => {
+  .argument('<ID>', 'list または search に表示された連絡ID', (value) => {
     if (!/^[a-f0-9]{10}$/.test(value)) {
       throw new InvalidArgumentError('連絡IDは10桁の小文字の16進数で指定してください。');
     }
