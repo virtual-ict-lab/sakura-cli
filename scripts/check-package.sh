@@ -14,5 +14,8 @@ cli="$tmp/cli/node_modules/.bin/sakura-cli"
 test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
 "$cli" list --help | grep -F -- '--unread'
 "$cli" completion zsh | cmp - completions/_sakura-cli
+for shell in bash fish; do
+  "$cli" completion "$shell" | cmp - "completions/sakura-cli.$shell"
+done
 
 mv "$tmp/$archive" dist/sakura-cli.tgz

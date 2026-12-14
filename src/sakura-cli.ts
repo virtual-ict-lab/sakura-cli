@@ -92,9 +92,10 @@ cli
 cli
   .command('completion')
   .description('シェルの補完スクリプトを出力')
-  .addArgument(new Argument('<shell>', 'シェル名').choices(['zsh']))
-  .action(async () => {
-    process.stdout.write(await readFile(new URL('../../completions/_sakura-cli', import.meta.url)));
+  .addArgument(new Argument('<shell>', 'シェル名').choices(['zsh', 'bash', 'fish']))
+  .action(async (shell) => {
+    const file = shell === 'zsh' ? '_sakura-cli' : `sakura-cli.${shell}`;
+    process.stdout.write(await readFile(new URL(`../../completions/${file}`, import.meta.url)));
   });
 
 if (process.argv.length === 2) cli.help();

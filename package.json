@@ -19,7 +19,7 @@
   },
   "files": [
     "dist/src/",
-    "completions/_sakura-cli"
+    "completions/"
   ],
   "type": "module",
   "scripts": {

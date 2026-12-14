@@ -41,7 +41,7 @@ _sakura-cli() {
     config)
       _arguments '1:サブコマンド:(path)' '--help[使い方を表示]' ;;
     completion)
-      _arguments '1:シェル:(zsh)' '--help[使い方を表示]' ;;
+      _arguments '1:シェル:(zsh bash fish)' '--help[使い方を表示]' ;;
     login|open|logout)
       _arguments '--help[使い方を表示]' ;;
   esac

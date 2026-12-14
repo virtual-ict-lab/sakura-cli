@@ -63,12 +63,24 @@ macOSの指定例は `"/Applications/Google Chrome.app/Contents/MacOS/Google Chr
 
 以前の環境変数 `SAKURA_CLI_BROWSER` は読み取りません。使っていた場合は、同じパスを `browserPath` に移してください。指定したファイルを実行できない場合はエラーで終了します。自動検出に戻すには `browserPath` を削除して `{}` にします。
 
-### ZshでTab補完を使う
+### Tab補完を使う
 
-`compinit` の実行後に次の行を `~/.zshrc` で読み込むと、サブコマンドやオプションを補完できます。
+使っているシェルに合わせて、次の行を設定ファイルに追加します。Zshでは `~/.zshrc` の `compinit` より後に追加してください。
 
 ```zsh
 source <(sakura-cli completion zsh)
+```
+
+Bash（`~/.bashrc`）：
+
+```bash
+source <(sakura-cli completion bash)
+```
+
+Fish（`~/.config/fish/config.fish`）：
+
+```fish
+sakura-cli completion fish | source
 ```
 
 `sakura-cli show ` の後で Tab を押すと、直近の `sakura-cli list` に表示されたIDが候補になります。`list --unread` の直後は未開封のIDだけが対象です。補完時に通信は行いません。
@@ -124,7 +136,7 @@ sakura-cli show ab01234567
 | `sakura-cli open` | マイページを開く。操作を終えたらターミナルで Enter を押す |
 | `sakura-cli logout` | このCLIが端末に保存したセッションを削除する |
 | `sakura-cli config path` | 設定ファイルの場所を表示する |
-| `sakura-cli completion zsh` | Zshの補完スクリプトを出力する |
+| `sakura-cli completion <shell>` | `zsh`、`bash`、`fish` の補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
 | `sakura-cli --version` | インストール済みのバージョンを表示する |
 

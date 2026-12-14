@@ -62,7 +62,7 @@ test('誤った引数はセッションの読み込みやブラウザ起動よ�
     ['show', '0123456789', '--unread'],
     ['login', '--json'],
     ['list', 'extra'],
-    ['completion', 'bash'],
+    ['completion', 'unknown'],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 1);
