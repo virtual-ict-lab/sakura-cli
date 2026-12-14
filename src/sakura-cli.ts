@@ -6,6 +6,7 @@ import { describeError, ExitCode } from './errors.js';
 import { login } from './pages/login.js';
 import { listMessages, readMessage, site } from './pages/messages.js';
 import { withPage } from './session.js';
+import { checkStatus } from './status.js';
 import { cacheIds, clearIds, clearSession } from './storage.js';
 import { ask, printList, printMessage } from './terminal.js';
 
@@ -27,6 +28,18 @@ cli
       await login(page);
     });
     console.log('ログインしました。sakura-cli list で連絡を確認できます。');
+  });
+
+cli
+  .command('status')
+  .description('ログイン状態を確認（連絡は開きません）')
+  .option('--json', 'JSONで出力')
+  .action(async (options) => {
+    const { state, message, exitCode } = await checkStatus();
+    if (options.json) console.log(JSON.stringify({ state }));
+    if (exitCode !== ExitCode.success) console.error(message);
+    else if (!options.json) console.log(message);
+    process.exitCode = exitCode;
   });
 
 cli

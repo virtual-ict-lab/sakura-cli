@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { type Browser, chromium } from 'playwright-core';
 import { findBrowser } from '../src/browser.js';
-import { describeError, ExitCode } from '../src/errors.js';
+import { CliError, describeError, ExitCode } from '../src/errors.js';
 import { login } from '../src/pages/login.js';
 
 // storage.ts は読み込み時に保存先を決める。実際のセッションには触れない。
@@ -13,6 +13,7 @@ const home = await mkdtemp(join(tmpdir(), 'sakura-messages-'));
 process.env.XDG_STATE_HOME = home;
 const { loadSession, saveSession, loginRequired } = await import('../src/storage.js');
 const { listMessages, readMessage, site } = await import('../src/pages/messages.js');
+const { checkStatus } = await import('../src/status.js');
 
 let browser: Browser;
 before(async () => {
@@ -137,4 +138,25 @@ test('一覧にないIDと通信失敗を区別し、どの連絡も開かない
     return true;
   });
   assert.deepEqual(inbox.opened, []);
+});
+
+test('ログイン中・期限切れ・判定不能・通信失敗を、連絡を開かずに区別する', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  const status = () => checkStatus((_mode, action) => action(page));
+  await page.goto(`${site}/home/`);
+  assert.equal((await status()).state, 'authenticated');
+  inbox.html = '<p class="init-error">エラー</p>';
+  assert.equal((await status()).state, 'unknown');
+  await context.clearCookies();
+  assert.equal((await status()).state, 'expired');
+  await context.unroute('**/*');
+  assert.equal((await status()).state, 'network_error');
+  assert.deepEqual(inbox.opened, []);
+
+  const config = new CliError('設定の誤り', ExitCode.config);
+  await assert.rejects(
+    checkStatus(() => Promise.reject(config)),
+    config,
+  );
 });

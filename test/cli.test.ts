@@ -66,6 +66,9 @@ test('未ログインは認証エラーとし、JSON指定時も標準出力に�
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /sakura-cli login/);
   }
+  const status = run('status', '--json');
+  assert.equal(status.status, 3);
+  assert.deepEqual(JSON.parse(status.stdout), { state: 'not_logged_in' });
 });
 
 test('設定に誤りがあっても設定先を確認でき、ログイン時は誤った設定を無視しない', () => {

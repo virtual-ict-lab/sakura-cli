@@ -17,7 +17,7 @@ export interface MessageSummary {
 
 export type Message = Omit<MessageSummary, 'unread'> & { body: string };
 
-async function inbox(page: Page) {
+export async function openInbox(page: Page) {
   await page.goto(`${site}/home/message`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
     (selector) =>
@@ -32,6 +32,10 @@ async function inbox(page: Page) {
     throw new CliError(loginRequired, ExitCode.auth);
   }
   if (await page.locator('.init-error').count()) throw new Error('一覧を取得できませんでした。');
+}
+
+async function inbox(page: Page) {
+  await openInbox(page);
   const rows = await page.locator(messageLink).evaluateAll((links: HTMLAnchorElement[]) =>
     links.map((a) => {
       const card = a.parentElement;
