@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "さくら連絡網の受信者向け非公式CLI。連絡の一覧と本文をターミナルで表示します。",
   "license": "MIT",
   "repository": {
