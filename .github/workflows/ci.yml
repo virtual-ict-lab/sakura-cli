@@ -27,7 +27,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         uses: docker://koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d # v0.11.0
         with:
-          args: scripts/check-package.sh
+          args: scripts/check-package.sh scripts/changelog.sh
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run typecheck

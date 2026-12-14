@@ -152,3 +152,15 @@ CLIの不具合は [GitHub Issues](https://github.com/virtual-ict-lab/sakura-cli
 ## メンテナー向け
 
 [npmへのリリース手順（GitHub Wiki）](https://github.com/virtual-ict-lab/sakura-cli/wiki/Releasing)
+
+### 変更履歴
+
+バージョンタグをプッシュし、npmへのステージングが成功すると、`publish.yml` が `CHANGELOG.md` を生成して [GitHub Releases](https://github.com/virtual-ict-lab/sakura-cli/releases) の下書きにします。メンテナーは移行手順などを補い、npmでの承認と公開を確認してから下書きを公開してください。再実行時は同じタグの下書きや公開済みのリリースを上書きしません。
+
+正式版では前回の正式版以降、プレリリース版では同じバージョンの先行版があればその公開分以降に `main` にマージしたPRを掲載します。起点には公開済みのGitHub Releaseだけを使います。初回の `0.1.0` にはタグがないため、PR #3 のマージ直後から集計します。
+
+破壊的変更を含むPRには `breaking-change` ラベルを付けるか、タイトルを `feat!:` や `fix(cli)!:` で始めてください。GitHub CLIでログイン済みなら、タグを作る前に次のコマンドで内容を確認できます。
+
+```sh
+bash scripts/changelog.sh v0.1.1 HEAD
+```
