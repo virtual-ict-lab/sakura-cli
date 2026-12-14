@@ -7,7 +7,16 @@ updates:
       day: monday
       time: '09:00'
       timezone: Asia/Tokyo
+    # Commander 15 requires Node.js >=22.12. Revisit when dropping Node.js 20.
+    ignore:
+      - dependency-name: commander
+        update-types: [version-update:semver-major]
+      - dependency-name: '@commander-js/extra-typings'
+        update-types: [version-update:semver-major]
     groups:
+      # extra-typings requires the matching Commander major and minor.
+      commander:
+        patterns: [commander, '@commander-js/extra-typings']
       runtime:
         dependency-type: production
         update-types: [minor, patch]
