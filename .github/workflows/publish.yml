@@ -63,3 +63,30 @@ jobs:
         run: |
           test -n "$DIST_TAG"
           npm stage publish ./sakura-cli.tgz --access public --tag "$DIST_TAG" --ignore-scripts
+
+  changelog:
+    needs: [verify-tag, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Draft release notes without overwriting maintainer edits
+        shell: bash
+        env:
+          DIST_TAG: ${{ needs.verify-tag.outputs.dist_tag }}
+        run: |
+          tags=$(gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            exit 0
+          fi
+          bash scripts/changelog.sh "$GITHUB_REF_NAME" > CHANGELOG.md
+          flags=(--draft --verify-tag --notes-file CHANGELOG.md)
+          if [[ "$DIST_TAG" != latest ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}"
