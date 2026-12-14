@@ -60,4 +60,13 @@ GitHub Actionsは実行時に短時間だけ有効な認証情報を取得しま
 
 4. GitHub Actionsで `publish` の成功を確認し、`npm view @vict-lab/sakura-cli@0.1.1 version` で公開結果を確認します。
 
-`publish.yml` は `v数字.数字.数字` 形式のタグと `package.json` のバージョンが一致し、タグのコミットが `main` の履歴に含まれることを確認します。その後、PRと共通の `ci.yml` で検証したアーカイブを再ビルドせずに公開します。PRでは `ci.yml` だけを実行します。
+### プレリリース版（dist-tag）を公開する
+
+`latest` を更新せずにテスト版を公開したい場合は、プレリリース識別子付きのバージョンを使います。例として `0.1.1-beta.0` を `beta` タグで公開します。
+
+1. 作業ブランチで `npm version prerelease --preid=beta --no-git-tag-version`（同じ識別子で番号を進める場合は `npm version prerelease --no-git-tag-version`）を実行します。
+2. `package.json` と `package-lock.json` の変更をPRに含め、テストが成功したら `main` にマージします。
+3. `main` の該当コミットに `v0.1.1-beta.0` タグを付けてプッシュします。
+4. GitHub Actionsの完了後、`npm view @vict-lab/sakura-cli dist-tags` で `beta` に `0.1.1-beta.0` が割り当てられ、`latest` が変わっていないことを確認します。
+
+`publish.yml` は `v数字.数字.数字`（`latest` として公開）または `v数字.数字.数字-<識別子>`（先頭の `<識別子>` を npm の `--tag` に指定して公開）の形式を受け付けます。プレリリースの `<識別子>` は英小文字から始まる英数字・ハイフン（`[a-z][a-z0-9-]*`）で、`latest` 以外の名前にしてください。また、タグが `package.json` のバージョンと一致し、コミットが `main` の履歴に含まれることを確認したうえで、PRと共通の `ci.yml` で検証したアーカイブを再ビルドせずに公開します。PRでは `ci.yml` だけを実行します。

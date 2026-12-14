@@ -10,23 +10,39 @@ permissions:
 jobs:
   verify-tag:
     runs-on: ubuntu-latest
+    outputs:
+      dist_tag: ${{ steps.verify.outputs.dist_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify release tag and main branch history
+      - id: verify
+        name: Verify release tag, dist-tag, and main branch history
+        shell: bash
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            dist_tag="latest"
+          elif [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-([a-z][a-z0-9-]*)(\.[0-9A-Za-z-]+)*$ ]]; then
+            dist_tag="${BASH_REMATCH[1]}"
+            if [[ "$dist_tag" == "latest" ]]; then
+              echo "Pre-release tags cannot use the 'latest' dist-tag: $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+          else
+            echo "Unsupported release tag format: $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
           test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
           git merge-base --is-ancestor HEAD origin/main
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
 
   check:
     needs: verify-tag
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: check
+    needs: [verify-tag, check]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
@@ -41,4 +57,9 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm publish ./sakura-cli.tgz --access public --ignore-scripts
+      - name: Publish package to npm
+        env:
+          DIST_TAG: ${{ needs.verify-tag.outputs.dist_tag }}
+        run: |
+          test -n "$DIST_TAG"
+          npm publish ./sakura-cli.tgz --access public --tag "$DIST_TAG" --ignore-scripts
