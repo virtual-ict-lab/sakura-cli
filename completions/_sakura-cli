@@ -13,8 +13,12 @@ _sakura-cli() {
     'config:設定ファイルの場所を確認'
     'completion:補完スクリプトを出力'
   )
+  if [[ $words[2] == --verbose ]] && (( CURRENT > 2 )); then
+    words[2]=()
+    (( CURRENT-- ))
+  fi
   if (( CURRENT == 2 )); then
-    _arguments '(-h --help)'{-h,--help}'[使い方を表示]' '1:コマンド:->commands' && return
+    _arguments '(-h --help)'{-h,--help}'[使い方を表示]' '(-V --version)'{-V,--version}'[バージョンを表示]' '--verbose[診断情報を表示]' '1:コマンド:->commands' && return
     [[ $state == commands ]] && _describe 'コマンド' commands_list
     return
   fi

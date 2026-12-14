@@ -120,8 +120,11 @@ sakura-cli show ab01234567
 | `sakura-cli config path` | 設定ファイルの場所を表示する |
 | `sakura-cli completion zsh` | Zshの補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
+| `sakura-cli --version` | インストール済みのバージョンを表示する |
 
-オプションはサブコマンドの後に指定します。`sakura-cli list --help` や `sakura-cli help show` で、各コマンドの引数とオプションを確認できます。
+`sakura-cli list --help` や `sakura-cli help show` で、各コマンドの引数とオプションを確認できます。
+
+処理がどこで止まったかを調べるには、`sakura-cli --verbose list --json` のように `--verbose` を指定します。設定の読み込みやブラウザの検出などの診断情報は標準エラー出力に表示されるため、標準出力のJSONと分けて扱えます。
 
 ### JSONで取得する
 
