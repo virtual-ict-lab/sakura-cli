@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typings';
 import { configPath } from './config.js';
+import { describeError, ExitCode } from './errors.js';
 import { login } from './pages/login.js';
 import { listMessages, readMessage, site } from './pages/messages.js';
 import { withPage } from './session.js';
@@ -13,7 +14,9 @@ const cli = new Command()
   .description('さくら連絡網（受信者用・非公式）')
   .helpOption('-h, --help', '使い方を表示')
   .helpCommand('help [command]', 'コマンドごとの使い方を表示')
-  .showHelpAfterError();
+  .showHelpAfterError()
+  // サブコマンドにも引き継がれるよう、command() より先に設定する。
+  .exitOverride((error) => process.exit(error.exitCode === 0 ? ExitCode.success : ExitCode.usage));
 
 cli
   .command('login')
@@ -91,10 +94,7 @@ cli
 
 if (process.argv.length === 2) cli.help();
 cli.parseAsync().catch((error) => {
-  console.error(
-    error.name === 'TimeoutError'
-      ? '表示がタイムアウトしました。sakura-cli open で画面を確認してください。'
-      : error.message,
-  );
-  process.exitCode = 1;
+  const { message, exitCode } = describeError(error);
+  console.error(message);
+  process.exitCode = exitCode;
 });

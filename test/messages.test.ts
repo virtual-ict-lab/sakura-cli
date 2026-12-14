@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { type Browser, chromium } from 'playwright-core';
 import { findBrowser } from '../src/browser.js';
+import { describeError, ExitCode } from '../src/errors.js';
 import { login } from '../src/pages/login.js';
 
 // storage.ts は読み込み時に保存先を決める。実際のセッションには触れない。
@@ -121,6 +122,19 @@ test('空の一覧とセッションの期限切れを区別する', async (t) =
   await page.goto(`${site}/home/`);
   assert.deepEqual(await listMessages(page), []);
   await context.clearCookies();
-  await assert.rejects(listMessages(page), { message: loginRequired });
+  await assert.rejects(listMessages(page), { message: loginRequired, exitCode: ExitCode.auth });
+  assert.deepEqual(inbox.opened, []);
+});
+
+test('一覧にないIDと通信失敗を区別し、どの連絡も開かない', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  await page.goto(`${site}/home/`);
+  await assert.rejects(readMessage(page, '0123456789'), { exitCode: ExitCode.notFound });
+  await context.unroute('**/*');
+  await assert.rejects(listMessages(page), (error) => {
+    assert.equal(describeError(error).exitCode, ExitCode.network);
+    return true;
+  });
   assert.deepEqual(inbox.opened, []);
 });

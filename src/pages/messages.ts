@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Page } from 'playwright-core';
+import { CliError, ExitCode } from '../errors.js';
 import { loginRequired } from '../storage.js';
 import { clean } from '../terminal.js';
 
@@ -28,7 +29,7 @@ async function inbox(page: Page) {
     { timeout: 20000 },
   );
   if (new URL(page.url()).pathname !== '/home/message' && page.url() !== `${site}/home/`) {
-    throw new Error(loginRequired);
+    throw new CliError(loginRequired, ExitCode.auth);
   }
   if (await page.locator('.init-error').count()) throw new Error('一覧を取得できませんでした。');
   const rows = await page.locator(messageLink).evaluateAll((links: HTMLAnchorElement[]) =>
@@ -67,7 +68,10 @@ export async function readMessage(page: Page, id: string): Promise<Message> {
   const rows = await inbox(page);
   const matches = rows.filter((row) => row.id === id);
   if (matches.length !== 1)
-    throw new Error('該当する連絡を特定できません。sakura-cli list で確認してください。');
+    throw new CliError(
+      '該当する連絡を特定できません。sakura-cli list で確認してください。',
+      ExitCode.notFound,
+    );
   const { index, key, unread, ...item } = matches[0];
   const opened = await page
     .locator(messageLink)

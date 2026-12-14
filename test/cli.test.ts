@@ -45,12 +45,26 @@ test('誤った引数はセッションの読み込みやブラウザ起動よ�
     ['login', '--json'],
     ['list', 'extra'],
     ['completion', 'bash'],
+    ['config'],
+    ['unknown'],
   ]) {
     const result = run(...args);
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /Usage: sakura-cli/);
     assert.doesNotMatch(result.stderr, /ログインしてください|browserPath/);
+  }
+});
+
+test('未ログインは認証エラーとし、JSON指定時も標準出力には何も出さない', () => {
+  for (const args of [
+    ['list', '--json'],
+    ['show', '0123456789', '--json'],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 3);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /sakura-cli login/);
   }
 });
 
@@ -68,6 +82,7 @@ test('設定に誤りがあっても設定先を確認でき、ログイン時�
   writeFileSync(file, '{"browserPath":"relative"}');
   assert.equal(run('config', 'path').stdout.trim(), file);
   const result = run('login');
-  assert.equal(result.status, 1);
+  assert.equal(result.status, 4);
+  assert.equal(result.stdout, '');
   assert.match(result.stderr, /browserPath/);
 });

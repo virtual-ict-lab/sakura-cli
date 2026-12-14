@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { writeFile } from 'atomically';
 import type { BrowserContext } from 'playwright-core';
+import { CliError, ExitCode } from './errors.js';
 
 const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'sakura-cli');
 const state = join(dir, 'session.json');
@@ -14,7 +15,7 @@ export async function loadSession(): Promise<Awaited<ReturnType<BrowserContext['
   try {
     return JSON.parse(await readFile(state, 'utf8'));
   } catch {
-    throw new Error(loginRequired);
+    throw new CliError(loginRequired, ExitCode.auth);
   }
 }
 
