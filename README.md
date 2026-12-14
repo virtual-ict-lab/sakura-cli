@@ -37,7 +37,7 @@ Biomeの対象は `src/` と `test/` のTypeScript、`scripts/` の `.mjs` フ�
 
 `npm link` で登録したコマンドは `dist/` のファイルを使います。ソースを変更したら、もう一度 `npm run build` を実行してください。
 
-npmのパッケージ名は `@virtual-ict-lab/sakura-cli` です。スコープのない `sakura-cli` は別のプロジェクトです。
+npmのパッケージ名は `@vict-lab/sakura-cli` です。スコープのない `sakura-cli` は別のプロジェクトです。
 
 ### ブラウザを指定する
 
@@ -146,3 +146,7 @@ sakura-cli show ab01234567 --json
 ログイン方法は[公式の利用者マニュアル](https://xn--y8jl1nm041aulav72g.jp/manual/articles/マイページへのログイン方法/)、メールの受信設定は[公式FAQ](https://xn--y8jl1nm041aulav72g.jp/faq/)を参照してください。
 
 CLIの不具合は [GitHub Issues](https://github.com/virtual-ict-lab/sakura-cli/issues) に報告してください。ログイン用URL、パスコード、`session.json`、学校からの連絡内容は掲載しないでください。
+
+## メンテナー向け
+
+[npmへのリリース手順（GitHub Wiki）](https://github.com/virtual-ict-lab/sakura-cli/wiki/Releasing)
