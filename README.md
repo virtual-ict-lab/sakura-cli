@@ -184,6 +184,27 @@ sakura-cli status --json
 
 セッションは、次回もログイン状態を引き継ぐための情報です。CLIは `~/.local/state/sakura-cli/session.json` に保存します。`XDG_STATE_HOME` を設定している場合は、`$XDG_STATE_HOME/sakura-cli/session.json` に保存します。
 
+## AIエージェントから使う
+
+npmパッケージには、連絡の一覧確認・検索・要約の手順をまとめたAgent Skill（[`skills/sakura-cli/SKILL.md`](skills/sakura-cli/SKILL.md)）が入っています。エージェントを使うフォルダーで次のコマンドを実行すると、[`skills`](https://www.npmjs.com/package/skills) がスキルを登録します。
+
+```sh
+npm install @vict-lab/sakura-cli
+npx skills sync -y
+```
+
+登録先を指定する場合は、`npx skills sync -a claude-code -y` のようにエージェント名を付けます。パッケージを更新したら、`npx skills sync -y` をもう一度実行してください。
+
+Google ChromeまたはChromiumが必要です。初回は、[メールでログインする](#メールでログインする)の手順で、自分のターミナルから `npx @vict-lab/sakura-cli login` を実行してください。ログイン用URLとパスコードは、エージェントとのチャットに貼らないでください。
+
+ログインしたら、次のように頼めます。
+
+- 「学校から新しい連絡来てる？」
+- 「休講の連絡を探して」
+- 「保護者会のお知らせを要約して」
+
+未開封の連絡は、開封扱いになる場合があるため、エージェントが本文を開く前に確認するよう指示しています。読み取った連絡の内容は、利用しているAIサービスに送信されます。
+
 ## 困ったときは
 
 | 症状 | 確認すること |

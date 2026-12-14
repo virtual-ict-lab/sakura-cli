@@ -19,7 +19,8 @@
   },
   "files": [
     "dist/src/",
-    "completions/_sakura-cli"
+    "completions/_sakura-cli",
+    "skills/"
   ],
   "type": "module",
   "scripts": {

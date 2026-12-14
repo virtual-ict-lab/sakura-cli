@@ -8,6 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 # npm test already built dist/. Package that build without running prepack again.
 archive=$(npm pack --ignore-scripts --silent --pack-destination "$tmp")
 tar -tzf "$tmp/$archive" | grep -Fx 'package/dist/src/pages/login.html'
+tar -tzf "$tmp/$archive" | grep -Fx 'package/skills/sakura-cli/SKILL.md'
 npm install --prefix "$tmp/cli" --ignore-scripts "$tmp/$archive"
 
 cli="$tmp/cli/node_modules/.bin/sakura-cli"
