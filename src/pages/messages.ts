@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Page } from 'playwright-core';
+import { CliError, ExitCode } from '../errors.js';
 import { loginRequired } from '../storage.js';
 import { clean } from '../terminal.js';
 
@@ -16,7 +17,7 @@ export interface MessageSummary {
 
 export type Message = Omit<MessageSummary, 'unread'> & { body: string };
 
-async function inbox(page: Page) {
+export async function openInbox(page: Page) {
   await page.goto(`${site}/home/message`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
     (selector) =>
@@ -28,9 +29,13 @@ async function inbox(page: Page) {
     { timeout: 20000 },
   );
   if (new URL(page.url()).pathname !== '/home/message' && page.url() !== `${site}/home/`) {
-    throw new Error(loginRequired);
+    throw new CliError(loginRequired, ExitCode.auth);
   }
   if (await page.locator('.init-error').count()) throw new Error('一覧を取得できませんでした。');
+}
+
+async function inbox(page: Page) {
+  await openInbox(page);
   const rows = await page.locator(messageLink).evaluateAll((links: HTMLAnchorElement[]) =>
     links.map((a) => {
       const card = a.parentElement;
@@ -63,11 +68,27 @@ export async function listMessages(page: Page, unreadOnly = false): Promise<Mess
   return rows.filter((row) => !unreadOnly || row.unread).map(({ index, key, ...item }) => item);
 }
 
+// 全角・半角と大文字・小文字の違いを無視して比べる。
+function normalize(text: string) {
+  return text.normalize('NFKC').toLowerCase();
+}
+
+export function searchMessages(items: MessageSummary[], query: string) {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  return items.filter((item) => {
+    const text = normalize(`${item.title}\n${item.from}`);
+    return words.every((word) => text.includes(word));
+  });
+}
+
 export async function readMessage(page: Page, id: string): Promise<Message> {
   const rows = await inbox(page);
   const matches = rows.filter((row) => row.id === id);
   if (matches.length !== 1)
-    throw new Error('該当する連絡を特定できません。sakura-cli list で確認してください。');
+    throw new CliError(
+      '該当する連絡を特定できません。sakura-cli list で確認してください。',
+      ExitCode.notFound,
+    );
   const { index, key, unread, ...item } = matches[0];
   const opened = await page
     .locator(messageLink)

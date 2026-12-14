@@ -2,9 +2,11 @@
 import { readFile } from 'node:fs/promises';
 import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typings';
 import { configPath } from './config.js';
+import { describeError, ExitCode } from './errors.js';
 import { login } from './pages/login.js';
-import { listMessages, readMessage, site } from './pages/messages.js';
+import { listMessages, readMessage, searchMessages, site } from './pages/messages.js';
 import { withPage } from './session.js';
+import { checkStatus } from './status.js';
 import { cacheIds, clearIds, clearSession } from './storage.js';
 import { ask, printList, printMessage } from './terminal.js';
 
@@ -13,7 +15,9 @@ const cli = new Command()
   .description('さくら連絡網（受信者用・非公式）')
   .helpOption('-h, --help', '使い方を表示')
   .helpCommand('help [command]', 'コマンドごとの使い方を表示')
-  .showHelpAfterError();
+  .showHelpAfterError()
+  // サブコマンドにも引き継がれるよう、command() より先に設定する。
+  .exitOverride((error) => process.exit(error.exitCode === 0 ? ExitCode.success : ExitCode.usage));
 
 cli
   .command('login')
@@ -24,6 +28,18 @@ cli
       await login(page);
     });
     console.log('ログインしました。sakura-cli list で連絡を確認できます。');
+  });
+
+cli
+  .command('status')
+  .description('ログイン状態を確認（連絡は開きません）')
+  .option('--json', 'JSONで出力')
+  .action(async (options) => {
+    const { state, message, exitCode } = await checkStatus();
+    if (options.json) console.log(JSON.stringify({ state }));
+    if (exitCode !== ExitCode.success) console.error(message);
+    else if (!options.json) console.log(message);
+    process.exitCode = exitCode;
   });
 
 cli
@@ -40,9 +56,23 @@ cli
   );
 
 cli
+  .command('search')
+  .description('一覧の初期表示分から、件名と送信元を検索（本文は検索せず、連絡も開きません）')
+  .argument('<キーワード>', '空白で区切ると、すべての語を含む連絡に絞り込む', (value) => {
+    if (!value.trim()) throw new InvalidArgumentError('キーワードを指定してください。');
+    return value;
+  })
+  .option('--json', 'JSONで出力')
+  .action((query, options) =>
+    withPage('headless', async (page) => {
+      printList(searchMessages(await listMessages(page), query), options.json);
+    }),
+  );
+
+cli
   .command('show')
   .description('本文を表示（開封扱いになる場合があります）')
-  .argument('<ID>', 'sakura-cli list に表示された連絡ID', (value) => {
+  .argument('<ID>', 'list または search に表示された連絡ID', (value) => {
     if (!/^[a-f0-9]{10}$/.test(value)) {
       throw new InvalidArgumentError('連絡IDは10桁の小文字の16進数で指定してください。');
     }
@@ -91,10 +121,7 @@ cli
 
 if (process.argv.length === 2) cli.help();
 cli.parseAsync().catch((error) => {
-  console.error(
-    error.name === 'TimeoutError'
-      ? '表示がタイムアウトしました。sakura-cli open で画面を確認してください。'
-      : error.message,
-  );
-  process.exitCode = 1;
+  const { message, exitCode } = describeError(error);
+  console.error(message);
+  process.exitCode = exitCode;
 });

@@ -5,13 +5,17 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { type Browser, chromium } from 'playwright-core';
 import { findBrowser } from '../src/browser.js';
+import { CliError, describeError, ExitCode } from '../src/errors.js';
 import { login } from '../src/pages/login.js';
 
 // storage.ts は読み込み時に保存先を決める。実際のセッションには触れない。
 const home = await mkdtemp(join(tmpdir(), 'sakura-messages-'));
 process.env.XDG_STATE_HOME = home;
 const { loadSession, saveSession, loginRequired } = await import('../src/storage.js');
-const { listMessages, readMessage, site } = await import('../src/pages/messages.js');
+const { listMessages, readMessage, searchMessages, site } = await import(
+  '../src/pages/messages.js'
+);
+const { checkStatus } = await import('../src/status.js');
 
 let browser: Browser;
 before(async () => {
@@ -121,6 +125,55 @@ test('空の一覧とセッションの期限切れを区別する', async (t) =
   await page.goto(`${site}/home/`);
   assert.deepEqual(await listMessages(page), []);
   await context.clearCookies();
-  await assert.rejects(listMessages(page), { message: loginRequired });
+  await assert.rejects(listMessages(page), { message: loginRequired, exitCode: ExitCode.auth });
+  assert.deepEqual(inbox.opened, []);
+});
+
+test('一覧にないIDと通信失敗を区別し、どの連絡も開かない', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  await page.goto(`${site}/home/`);
+  await assert.rejects(readMessage(page, '0123456789'), { exitCode: ExitCode.notFound });
+  await context.unroute('**/*');
+  await assert.rejects(listMessages(page), (error) => {
+    assert.equal(describeError(error).exitCode, ExitCode.network);
+    return true;
+  });
+  assert.deepEqual(inbox.opened, []);
+});
+
+test('ログイン中・期限切れ・判定不能・通信失敗を、連絡を開かずに区別する', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  const status = () => checkStatus((_mode, action) => action(page));
+  await page.goto(`${site}/home/`);
+  assert.equal((await status()).state, 'authenticated');
+  inbox.html = '<p class="init-error">エラー</p>';
+  assert.equal((await status()).state, 'unknown');
+  await context.clearCookies();
+  assert.equal((await status()).state, 'expired');
+  await context.unroute('**/*');
+  assert.equal((await status()).state, 'network_error');
+  assert.deepEqual(inbox.opened, []);
+
+  const config = new CliError('設定の誤り', ExitCode.config);
+  await assert.rejects(
+    checkStatus(() => Promise.reject(config)),
+    config,
+  );
+});
+
+test('件名と送信元を日本語の表記ゆれを吸収して検索し、連絡を開かない', async (t) => {
+  const { context, page, inbox } = await mockInbox();
+  t.after(() => context.close());
+  inbox.html = unread.replace('遠足のお知らせ', 'ＰＴＡ総会とﾊﾞｻﾞｰ') + read;
+  await page.goto(`${site}/home/`);
+  const items = await listMessages(page);
+  const search = (query: string) => searchMessages(items, query).map((item) => item.title);
+  assert.deepEqual(search('図書室'), ['図書室の開館日']);
+  assert.deepEqual(search('pta　バザー'), ['ＰＴＡ総会とﾊﾞｻﾞｰ']);
+  assert.deepEqual(search('総会 学年主任'), ['ＰＴＡ総会とﾊﾞｻﾞｰ']);
+  assert.deepEqual(search('総会 図書室'), []);
+  assert.deepEqual(search('休講'), []);
   assert.deepEqual(inbox.opened, []);
 });

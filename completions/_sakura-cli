@@ -6,7 +6,9 @@ _sakura-cli() {
   local state
   commands_list=(
     'login:メールでログイン'
+    'status:ログイン状態を確認'
     'list:連絡一覧を表示'
+    'search:件名と送信元を検索'
     'show:本文を表示'
     'open:マイページを開く'
     'logout:セッションを削除'
@@ -24,6 +26,10 @@ _sakura-cli() {
   case $cmd in
     list)
       _arguments '--unread[未開封のみ表示]' '--json[JSONで出力]' '--help[使い方を表示]' ;;
+    status)
+      _arguments '--json[JSONで出力]' '--help[使い方を表示]' ;;
+    search)
+      _arguments '--json[JSONで出力]' '--help[使い方を表示]' '1:キーワード:' ;;
     show)
       _arguments '--json[JSONで出力]' '--help[使い方を表示]' '1:連絡ID:->ids' && return
       if [[ $state == ids ]]; then
