@@ -19,7 +19,7 @@
   },
   "files": [
     "dist/src/",
-    "completions/"
+    "completions/sakura-cli.bash"
   ],
   "type": "module",
   "scripts": {
@@ -35,6 +35,7 @@
     "sakura-cli": "dist/src/sakura-cli.js"
   },
   "dependencies": {
+    "@bomb.sh/tab": "0.0.24",
     "@commander-js/extra-typings": "^14.0.0",
     "atomically": "^2.1.1",
     "commander": "^14.0.3",

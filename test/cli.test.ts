@@ -72,6 +72,36 @@ test('誤った引数はセッションの読み込みやブラウザ起動よ�
   }
 });
 
+function candidates(...words: string[]) {
+  const result = run('complete', '--', ...words);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  return result.stdout
+    .split('\n')
+    .filter((line) => line.includes('\t'))
+    .map((line) => line.split('\t')[0]);
+}
+
+test('ログイン前でもCommanderのサブコマンド、選択肢、オプションを補完できる', () => {
+  assert.deepEqual(candidates('config', 'p'), ['path']);
+  assert.deepEqual(candidates('completion', 'f'), ['fish']);
+  assert.deepEqual(candidates('list', '--un'), ['--unread']);
+  assert.deepEqual(candidates('--vers'), ['--version']);
+  assert.deepEqual(candidates('show', '--no-p'), ['--no-pager']);
+});
+
+test('showの補完は直近のキャッシュから正しい形式のIDだけを返す', () => {
+  const ids = join(home, 'sakura-cli', 'ids');
+  assert.deepEqual(candidates('show', ''), []);
+  mkdirSync(dirname(ids), { recursive: true });
+  writeFileSync(ids, 'ab01234567\ninvalid\n123456789a\n');
+  assert.deepEqual(candidates('show', ''), ['ab01234567', '123456789a']);
+  assert.deepEqual(candidates('--verbose', 'show', '--json', 'ab'), ['ab01234567']);
+  assert.deepEqual(candidates('show', 'ab01234567', ''), []);
+  writeFileSync(ids, 'fedcba9876\n');
+  assert.deepEqual(candidates('show', ''), ['fedcba9876']);
+});
+
 test('設定に誤りがあっても設定先を確認でき、ログイン時は誤った設定を無視しない', () => {
   const file = join(
     home,

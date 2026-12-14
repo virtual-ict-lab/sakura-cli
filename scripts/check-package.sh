@@ -13,9 +13,11 @@ npm install --prefix "$tmp/cli" --ignore-scripts "$tmp/$archive"
 cli="$tmp/cli/node_modules/.bin/sakura-cli"
 test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
 "$cli" list --help | grep -F -- '--unread'
-"$cli" completion zsh | cmp - completions/_sakura-cli
-for shell in bash fish; do
-  "$cli" completion "$shell" | cmp - "completions/sakura-cli.$shell"
+for shell in zsh bash fish powershell; do
+  "$cli" completion "$shell" > "$tmp/$shell"
+  grep -Fq 'sakura-cli' "$tmp/$shell"
 done
+bash -n "$tmp/bash"
+"$cli" complete -- list --un | grep -F -- '--unread'
 
 mv "$tmp/$archive" dist/sakura-cli.tgz

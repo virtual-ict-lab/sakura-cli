@@ -83,6 +83,14 @@ Fish（`~/.config/fish/config.fish`）：
 sakura-cli completion fish | source
 ```
 
+PowerShell（`$PROFILE`）：
+
+```powershell
+sakura-cli completion powershell | Out-String | Invoke-Expression
+```
+
+補完のたびに `sakura-cli` が起動し、コマンドとオプションの定義から候補を返します。
+
 `sakura-cli show ` の後で Tab を押すと、直近の `sakura-cli list` に表示されたIDが候補になります。`list --unread` の直後は未開封のIDだけが対象です。補完時に通信は行いません。
 
 CLIは候補のIDだけを `${XDG_CACHE_HOME:-$HOME/.cache}/sakura-cli/ids` に保存します。`login` と `logout` で候補を消去します。
@@ -136,7 +144,7 @@ sakura-cli show ab01234567
 | `sakura-cli open` | マイページを開く。操作を終えたらターミナルで Enter を押す |
 | `sakura-cli logout` | このCLIが端末に保存したセッションを削除する |
 | `sakura-cli config path` | 設定ファイルの場所を表示する |
-| `sakura-cli completion <shell>` | `zsh`、`bash`、`fish` の補完スクリプトを出力する |
+| `sakura-cli completion <shell>` | `zsh`、`bash`、`fish`、`powershell` の補完スクリプトを出力する |
 | `sakura-cli --help` | コマンドの使い方を表示する |
 | `sakura-cli --version` | インストール済みのバージョンを表示する |
 

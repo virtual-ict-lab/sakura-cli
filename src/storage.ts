@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -34,6 +35,19 @@ export async function clearSession() {
 
 export function clearIds() {
   return rm(ids, { force: true });
+}
+
+export const messageId = /^[a-f0-9]{10}$/;
+
+// Tabの候補を返すハンドラーは同期関数。補完時だけキャッシュを読む。
+export function cachedIds(): string[] {
+  try {
+    return readFileSync(ids, 'utf8')
+      .split(/\r?\n/)
+      .filter((id) => messageId.test(id));
+  } catch {
+    return [];
+  }
 }
 
 export async function cacheIds(items: { id: string }[]) {
