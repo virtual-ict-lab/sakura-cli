@@ -149,4 +149,4 @@ CLIの不具合は [GitHub Issues](https://github.com/virtual-ict-lab/sakura-cli
 
 ## メンテナー向け
 
-[npmへのリリース手順](RELEASING.md)
+[npmへのリリース手順（GitHub Wiki）](https://github.com/virtual-ict-lab/sakura-cli/wiki/Releasing)
