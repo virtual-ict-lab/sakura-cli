@@ -6,11 +6,12 @@ import { after, before, test } from 'node:test';
 import { type Browser, chromium } from 'playwright-core';
 import { findBrowser } from '../src/browser.js';
 import { CliError, describeError, ExitCode } from '../src/errors.js';
-import { login } from '../src/pages/login.js';
 
-// storage.ts は読み込み時に保存先を決める。実際のセッションには触れない。
+// storage.ts は読み込み時に保存先を決める。実際のセッションに触れないよう、
+// storage.ts を間接的に読み込むモジュールも、保存先を変えてから読み込む。
 const home = await mkdtemp(join(tmpdir(), 'sakura-messages-'));
 process.env.XDG_STATE_HOME = home;
+const { login } = await import('../src/pages/login.js');
 const { loadSession, saveSession, loginRequired } = await import('../src/storage.js');
 const { listMessages, readMessage, searchMessages, site } = await import(
   '../src/pages/messages.js'
