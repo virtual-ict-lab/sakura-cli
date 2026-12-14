@@ -57,9 +57,9 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Publish package to npm
+      - name: Stage package on npm
         env:
           DIST_TAG: ${{ needs.verify-tag.outputs.dist_tag }}
         run: |
           test -n "$DIST_TAG"
-          npm publish ./sakura-cli.tgz --access public --tag "$DIST_TAG" --ignore-scripts
+          npm stage publish ./sakura-cli.tgz --access public --tag "$DIST_TAG" --ignore-scripts
