@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typings';
+import tab from '@bomb.sh/tab/commander';
+import { Command, InvalidArgumentError } from '@commander-js/extra-typings';
+import { Command as Commander } from 'commander';
 import { configPath } from './config.js';
 import { login } from './pages/login.js';
 import { listMessages, readMessage, site } from './pages/messages.js';
 import { withPage } from './session.js';
-import { cacheIds, clearIds, clearSession } from './storage.js';
+import { cachedIds, cacheIds, clearIds, clearSession, messageId } from './storage.js';
 import { ask, printList, printMessage } from './terminal.js';
 
 const cli = new Command()
@@ -51,7 +53,7 @@ cli
   .command('show')
   .description('本文を表示（開封扱いになる場合があります）')
   .argument('<ID>', 'sakura-cli list に表示された連絡ID', (value) => {
-    if (!/^[a-f0-9]{10}$/.test(value)) {
+    if (!messageId.test(value)) {
       throw new InvalidArgumentError('連絡IDは10桁の小文字の16進数で指定してください。');
     }
     return value;
@@ -89,13 +91,32 @@ cli
   .description('config.json の絶対パスを表示')
   .action(() => console.log(configPath));
 
-cli
-  .command('completion')
-  .description('シェルの補完スクリプトを出力')
-  .addArgument(new Argument('<shell>', 'シェル名').choices(['zsh']))
-  .action(async () => {
-    process.stdout.write(await readFile(new URL('../../completions/_sakura-cli', import.meta.url)));
+// extra-typings は Commander の実装を再エクスポートするが、型定義は異なる。
+if (!(cli instanceof Commander)) throw new TypeError('Commanderの読み込みに失敗しました。');
+registerCompletion(cli);
+
+function registerCompletion(program: Commander) {
+  const completion = tab(program, { completionCommandName: 'completion' });
+  // tab 0.0.24 の Bash 版は入力を eval するため、引数を配列のまま渡す。
+  const description = 'シェルの補完スクリプトを出力';
+  program.commands
+    .find((cmd) => cmd.name() === 'completion')
+    ?.description(description)
+    .action(async (shell: string) => {
+      if (shell === 'bash') {
+        process.stdout.write(
+          await readFile(new URL('../../completions/sakura-cli.bash', import.meta.url)),
+        );
+      } else {
+        completion.setup(program.name(), program.name(), shell);
+      }
+    });
+  const setup = completion.commands.get('completion');
+  if (setup) setup.description = description;
+  completion.commands.get('show')?.argument('ID', (complete) => {
+    for (const id of cachedIds()) complete(id, '');
   });
+}
 
 if (process.argv.length === 2) cli.help();
 cli.parseAsync().catch((error) => {
