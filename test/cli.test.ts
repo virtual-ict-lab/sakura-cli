@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -37,6 +38,23 @@ test('ログイン前でも引数なしでヘルプを表示し、コマンド�
   assert.doesNotMatch(show.stdout, /--unread/);
 });
 
+test('ログイン前でもパッケージのバージョンを表示する', () => {
+  const result = run('--version');
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), createRequire(import.meta.url)('../../package.json').version);
+  assert.equal(result.stderr, '');
+  assert.match(run('--help').stdout, /--version/);
+});
+
+test('診断の有無でJSONの標準出力と終了コードを変えない', () => {
+  const plain = run('list', '--json');
+  const verbose = run('--verbose', 'list', '--json');
+  assert.equal(verbose.status, plain.status);
+  assert.equal(verbose.stdout, '');
+  assert.equal(verbose.stdout, plain.stdout);
+  assert.equal(verbose.stderr, `[sakura-cli] セッションの読み込み\n${plain.stderr}`);
+});
+
 test('誤った引数はセッションの読み込みやブラウザ起動より先に拒否する', () => {
   for (const args of [
     ['show'],
@@ -70,4 +88,10 @@ test('設定に誤りがあっても設定先を確認でき、ログイン時�
   const result = run('login');
   assert.equal(result.status, 1);
   assert.match(result.stderr, /browserPath/);
+  const secret =
+    'https://example.invalid/login?cookie=fake&passcode=123456&to=架空の宛名&body=架空の本文';
+  writeFileSync(file, JSON.stringify({ browserPath: secret }));
+  const verbose = run('login', '--verbose');
+  assert.match(verbose.stderr, /設定の読み込み[\s\S]*ブラウザの検出/);
+  assert.doesNotMatch(verbose.stderr, /https:|cookie|123456|架空の宛名|架空の本文/);
 });

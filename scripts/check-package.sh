@@ -11,6 +11,7 @@ tar -tzf "$tmp/$archive" | grep -Fx 'package/dist/src/pages/login.html'
 npm install --prefix "$tmp/cli" --ignore-scripts "$tmp/$archive"
 
 cli="$tmp/cli/node_modules/.bin/sakura-cli"
+test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
 "$cli" list --help | grep -F -- '--unread'
 "$cli" completion zsh | cmp - completions/_sakura-cli
 

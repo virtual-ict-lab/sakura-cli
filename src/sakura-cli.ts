@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { Argument, Command, InvalidArgumentError } from '@commander-js/extra-typings';
 import { configPath } from './config.js';
 import { login } from './pages/login.js';
@@ -10,6 +11,12 @@ import { ask, printList, printMessage } from './terminal.js';
 
 const cli = new Command()
   .name('sakura-cli')
+  .version(
+    createRequire(import.meta.url)('../../package.json').version,
+    '-V, --version',
+    'バージョンを表示',
+  )
+  .option('--verbose', '処理の進み具合を標準エラー出力に表示')
   .description('さくら連絡網（受信者用・非公式）')
   .helpOption('-h, --help', '使い方を表示')
   .helpCommand('help [command]', 'コマンドごとの使い方を表示')
@@ -19,7 +26,7 @@ cli
   .command('login')
   .description('通知メールのリンクでログイン')
   .action(async () => {
-    await withPage('login', async (page) => {
+    await withPage('login', cli.opts(), async (page) => {
       await clearIds();
       await login(page);
     });
@@ -32,7 +39,7 @@ cli
   .option('--unread', '未開封の連絡だけを表示')
   .option('--json', 'JSONで出力')
   .action((options) =>
-    withPage('headless', async (page) => {
+    withPage('headless', cli.opts(), async (page) => {
       const items = await listMessages(page, options.unread);
       await cacheIds(items);
       printList(items, options.json);
@@ -50,7 +57,7 @@ cli
   })
   .option('--json', 'JSONで出力')
   .action((id, options) =>
-    withPage('headless', async (page) => {
+    withPage('headless', cli.opts(), async (page) => {
       printMessage(await readMessage(page, id), options.json);
     }),
   );
@@ -59,7 +66,7 @@ cli
   .command('open')
   .description('マイページをブラウザで開く')
   .action(async () => {
-    await withPage('interactive', async (page) => {
+    await withPage('interactive', cli.opts(), async (page) => {
       await page.goto(`${site}/home/`);
       await ask('操作が終わったらここで Enter: ');
     });
