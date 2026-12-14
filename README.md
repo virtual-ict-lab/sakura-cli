@@ -153,6 +153,12 @@ CLIの不具合は [GitHub Issues](https://github.com/virtual-ict-lab/sakura-cli
 
 [npmへのリリース手順（GitHub Wiki）](https://github.com/virtual-ict-lab/sakura-cli/wiki/Releasing)
 
+### バージョンの指定
+
+`main` に取り込んだコミットに Git タグを付けてプッシュします。事前に `package.json` や `package-lock.json` を更新する必要はありません。例えば `v0.1.2` は `0.1.2`（`latest`）、`v0.2.0-beta.1` は `0.2.0-beta.1`（`beta`）としてステージングされます。
+
+タグから起動したCIはビルド前に両ファイルのバージョンを設定します。変更はCI環境内だけに反映されます。ステージングの直前に、検証済みのアーカイブ内のバージョンがタグと一致することを確認します。
+
 ### 変更履歴
 
 バージョンタグをプッシュし、npmへのステージングが成功すると、`publish.yml` が `CHANGELOG.md` を生成して [GitHub Releases](https://github.com/virtual-ict-lab/sakura-cli/releases) の下書きにします。メンテナーは移行手順などを補い、npmでの承認と公開を確認してから下書きを公開してください。再実行時は同じタグの下書きや公開済みのリリースを上書きしません。

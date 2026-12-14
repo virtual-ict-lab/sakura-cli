@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       dist_tag: ${{ steps.verify.outputs.dist_tag }}
+      version: ${{ steps.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,13 +34,15 @@ jobs:
             echo "Unsupported release tag format: $GITHUB_REF_NAME" >&2
             exit 1
           fi
-          test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
           git merge-base --is-ancestor HEAD origin/main
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
 
   check:
     needs: verify-tag
     uses: ./.github/workflows/ci.yml
+    with:
+      release_version: ${{ needs.verify-tag.outputs.version }}
 
   publish:
     needs: [verify-tag, check]
@@ -61,6 +64,11 @@ jobs:
         env:
           DIST_TAG: ${{ needs.verify-tag.outputs.dist_tag }}
         run: |
+          version=$(tar -xOf ./sakura-cli.tgz package/package.json | jq -er .version)
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Package version $version does not match Git tag $GITHUB_REF_NAME"
+            exit 1
+          fi
           test -n "$DIST_TAG"
           npm stage publish ./sakura-cli.tgz --access public --tag "$DIST_TAG" --ignore-scripts
 
